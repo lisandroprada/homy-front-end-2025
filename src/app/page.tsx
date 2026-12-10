@@ -55,6 +55,15 @@ const index = async () => {
           intro='Las últimas propiedades publicadas en venta y alquiler.'
           items={featured}
         />
+        <div className='container pb-30'>
+          <p className='fs-16 text-muted mb-0'>
+            Consultá datos locales en Vectia:{' '}
+            <a href='https://vectia.ar/estadisticas/rawson' target='_blank' rel='noopener' className='text-decoration-underline'>
+              Estadísticas del mercado inmobiliario en Rawson
+            </a>
+            .
+          </p>
+        </div>
       </HomeFour>
     </Wrapper>
   );

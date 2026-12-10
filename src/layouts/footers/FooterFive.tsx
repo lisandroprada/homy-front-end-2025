@@ -80,6 +80,13 @@ const FooterFive = () => {
                           <Link href={li.link}>{li.link_title}</Link>
                         </li>
                       ))}
+                      {item.id === 1 && (
+                        <li>
+                          <a href='https://vectia.ar/' target='_blank' rel='noopener'>
+                            Vectia · Portal inmobiliario
+                          </a>
+                        </li>
+                      )}
                     </ul>
                   </div>
                 </div>
