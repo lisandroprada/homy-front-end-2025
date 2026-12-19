@@ -1,7 +1,7 @@
-import HomeFour from '@/components/homes/home-four';
-import Wrapper from '@/layouts/Wrapper';
-import {PropertyLinkIndex} from '@/components/seo/CrawlableLinks';
-import {getPublicPropertyLinks} from '@/lib/crawlable';
+import CatalogPage, {type CatalogSearchParams} from '@/components/catalog/CatalogPage';
+import InstitutionalDetails from '@/components/catalog/InstitutionalDetails';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Inmobiliaria en Rawson y Playa Unión, Chubut | iPropietas',
@@ -21,7 +21,7 @@ const jsonLd = {
   '@type': 'RealEstateAgent',
   name: 'iPropietas',
   url: 'https://www.ipropietas.com.ar',
-  logo: 'https://www.ipropietas.com.ar/assets/images/logo/logo_propietas_01.svg',
+  logo: 'https://www.ipropietas.com.ar/brand/propietas/logo.svg',
   description: 'Inmobiliaria en Rawson y Playa Unión, Chubut. Compra, venta y alquiler de propiedades en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn.',
   areaServed: [
     {'@type': 'City', name: 'Rawson'},
@@ -44,29 +44,13 @@ const jsonLd = {
   ],
 };
 
-const index = async () => {
-  const featured = await getPublicPropertyLinks(12);
+export default function HomePage({searchParams}: {searchParams: CatalogSearchParams}) {
   return (
-    <Wrapper>
+    <>
       <script type='application/ld+json' dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} />
-      <HomeFour>
-        <PropertyLinkIndex
-          title='Propiedades disponibles'
-          intro='Las últimas propiedades publicadas en venta y alquiler.'
-          items={featured}
-        />
-        <div className='container pb-30'>
-          <p className='fs-16 text-muted mb-0'>
-            Consultá datos locales en Vectia:{' '}
-            <a href='https://vectia.ar/estadisticas/rawson' target='_blank' rel='noopener' className='text-decoration-underline'>
-              Estadísticas del mercado inmobiliario en Rawson
-            </a>
-            .
-          </p>
-        </div>
-      </HomeFour>
-    </Wrapper>
+      <CatalogPage view='home' searchParams={searchParams}>
+        <InstitutionalDetails />
+      </CatalogPage>
+    </>
   );
-};
-
-export default index;
+}

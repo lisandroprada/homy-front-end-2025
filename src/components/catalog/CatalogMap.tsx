@@ -2,61 +2,130 @@
 
 import {useEffect, useMemo, useRef, useState} from 'react';
 import Link from 'next/link';
-import {circleMarker, featureGroup, map, tileLayer, type CircleMarker} from 'leaflet';
+import L, {type Map as LeafletMap, type Marker, type MarkerClusterGroup} from 'leaflet';
+import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type {CatalogProperty} from './catalog-data';
 import styles from './PropertyCatalog.module.css';
 
+const INITIAL_CENTER: L.LatLngTuple = [-43.30, -65.10];
+
+function frameProperties(view: LeafletMap, group: MarkerClusterGroup) {
+  const bounds = group.getBounds();
+  if (bounds.isValid()) view.fitBounds(bounds, {padding: [32, 32], maxZoom: 15});
+  else view.setView(INITIAL_CENTER, 11);
+}
+
 export default function CatalogMap({properties}: {properties: CatalogProperty[]}) {
   const canvas = useRef<HTMLDivElement>(null);
-  const markers = useRef(new Map<string, CircleMarker>());
+  const currentMap = useRef<LeafletMap | null>(null);
+  const clusters = useRef<MarkerClusterGroup | null>(null);
+  const markers = useRef(new Map<string, Marker>());
   const [active, setActive] = useState<string>();
+
   const located = useMemo(() => properties.filter((item): item is CatalogProperty & {lat: number; lng: number} => (
-    typeof item.lat === 'number' && typeof item.lng === 'number' && Math.abs(item.lat) <= 90 && Math.abs(item.lng) <= 180
+    typeof item.lat === 'number' && typeof item.lng === 'number' && Math.abs(item.lat) <= 90 && Math.abs(item.lng) <= 180 && (item.lat !== 0 || item.lng !== 0)
   )), [properties]);
 
   useEffect(() => {
     if (!canvas.current) return;
-    const view = map(canvas.current, {scrollWheelZoom: false}).setView([-43.30, -65.10], 11);
-    const tiles = tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const view = L.map(canvas.current, {
+      zoomControl: false,
+      scrollWheelZoom: true,
+      touchZoom: true,
+      doubleClickZoom: true,
+      dragging: true,
+      maxZoom: 19,
+    }).setView(INITIAL_CENTER, 11);
+    L.control.zoom({zoomInTitle: 'Acercar mapa', zoomOutTitle: 'Alejar mapa'}).addTo(view);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(view);
-    const group = featureGroup().addTo(view);
-    const markerIndex = new Map<string, CircleMarker>();
-    for (const item of located) {
-      const title = document.createElement('span');
-      title.textContent = item.title;
-      const marker = circleMarker([item.lat, item.lng], {
-        radius: 8, weight: 2, color: '#fff', fillColor: item.rent ? '#187eac' : '#2e3092', fillOpacity: 0.95,
-      }).bindTooltip(title).addTo(group);
-      marker.on('click', () => setActive(item.id));
-      markerIndex.set(item.id, marker);
-    }
-    markers.current = markerIndex;
-    if (located.length) view.fitBounds(group.getBounds(), {padding: [32, 32], maxZoom: 15});
-    const resize = new ResizeObserver(() => view.invalidateSize());
+    const group = L.markerClusterGroup({
+      maxClusterRadius: 48,
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,
+      spiderfyOnMaxZoom: true,
+      iconCreateFunction: cluster => {
+        const badge = document.createElement('span');
+        const count = cluster.getChildCount();
+        badge.textContent = String(count);
+        badge.setAttribute('aria-label', `Acercar grupo de ${count} propiedades`);
+        return L.divIcon({html: badge, className: styles.clusterPin, iconSize: [40, 40]});
+      },
+    }).addTo(view);
+    currentMap.current = view;
+    clusters.current = group;
+    const resize = new ResizeObserver(() => view.invalidateSize({pan: false}));
     resize.observe(canvas.current);
     return () => {
       resize.disconnect();
-      tiles.off();
       view.remove();
-      markerIndex.clear();
+      currentMap.current = null;
+      clusters.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    const group = clusters.current;
+    const view = currentMap.current;
+    if (!group || !view) return;
+    group.clearLayers();
+    const entries = located.map(item => {
+      const title = document.createElement('span');
+      title.textContent = item.title;
+      const icon = L.divIcon({
+        className: item.rent ? `${styles.mapPin} ${styles.rentPin}` : styles.mapPin,
+        iconSize: [17, 17], iconAnchor: [8, 8], tooltipAnchor: [0, -8],
+      });
+      const pin = L.marker([item.lat, item.lng], {icon, title: item.title}).bindTooltip(title);
+      pin.on('click', () => setActive(item.id));
+      return [item.id, pin] as const;
+    });
+    markers.current = new Map(entries);
+    group.addLayers(entries.map(([, pin]) => pin));
+    frameProperties(view, group);
   }, [located]);
+
+  function highlight(id: string) {
+    setActive(id);
+    const pin = markers.current.get(id);
+    if (pin) clusters.current?.zoomToShowLayer(pin, () => pin.openTooltip());
+  }
 
   const selected = located.find(item => item.id === active);
   const missing = properties.length - located.length;
   return (
-    <>
-      <div ref={canvas} className={styles.mapCanvas} aria-label='Ubicación de las propiedades filtradas' />
-      <div className={styles.mapInfo}>
-        <p>{located.length === 1 ? '1 propiedad en el mapa' : `${located.length} propiedades en el mapa`}{missing > 0 && ` · ${missing} sin ubicación en el mapa`}</p>
-        {selected && <Link href={selected.href} prefetch={false}>{selected.title} · {selected.micrositeHref ? 'Ver micrositio' : 'Ver ficha'}</Link>}
+    <div className={styles.mapLayout}>
+      <section className={styles.mapFrame} aria-label='Ubicación de las propiedades filtradas'>
+        <div ref={canvas} className={styles.mapCanvas} />
+        <button type='button' className={styles.mapReset} onClick={() => {
+          if (currentMap.current && clusters.current) frameProperties(currentMap.current, clusters.current);
+        }}>Ver todos los puntos</button>
+        {selected && (
+          <div className={styles.mapSelection} aria-live='polite'>
+            <strong>{selected.title}</strong>
+            <Link href={selected.href} prefetch={false}>{selected.micrositeHref ? 'Ver micrositio' : 'Ver ficha'} <span aria-hidden='true'>→</span></Link>
+          </div>
+        )}
+      </section>
+      <aside className={styles.mapInfo} aria-label='Resultados del mapa'>
+        <p className={styles.mapCount}>{located.length === 1 ? '1 propiedad en el mapa' : `${located.length} propiedades en el mapa`}</p>
+        {missing > 0 && <p className={styles.mapNote}>{missing} sin ubicación en el mapa</p>}
+        {located.length === 0 && <p className={styles.mapNote}>Ninguna propiedad con estos filtros tiene un punto en el mapa.</p>}
         <ul className={styles.mapList} aria-label='Propiedades en el mapa'>
-          {located.map(item => <li key={item.id}><button type='button' aria-pressed={active === item.id} onClick={() => {setActive(item.id); markers.current.get(item.id)?.openTooltip();}}>{item.title}</button></li>)}
+          {located.map(item => (
+            <li key={item.id}>
+              <button type='button' aria-pressed={selected?.id === item.id} onClick={() => highlight(item.id)}>
+                <strong>{item.title}</strong>
+                <span>{item.barrio || item.locality?.name}</span>
+              </button>
+            </li>
+          ))}
         </ul>
-      </div>
-    </>
+      </aside>
+    </div>
   );
 }

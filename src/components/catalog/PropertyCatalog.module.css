@@ -43,6 +43,8 @@
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 338px); align-items: end; gap: 28px; padding-block: 31px 29px; }
 .catalog h1 { max-width: 760px; color: var(--brand); font: 850 clamp(2.125rem, 4vw, 3.65rem)/1.04 "Propietas Montserrat", system-ui, sans-serif; letter-spacing: -.05em; text-wrap: balance; }
 .introText p { margin-top: 11px; color: var(--muted); font-weight: 570; }
+.catalog[data-view='map'] .intro { padding-block: 21px; }
+.catalog[data-view='map'] h1 { font-size: clamp(1.85rem, 3.4vw, 2.9rem); }
 .search { display: flex; position: relative; align-items: center; min-width: 0; }
 .search input { background: #fff; color: var(--ink); width: 100%; min-height: 50px; padding: 8px 12px 8px 43px; border: 1px solid #c9d2e8; border-radius: 0; }
 .search input::placeholder { color: var(--muted); }
@@ -59,9 +61,9 @@
 .operations button[aria-pressed='true']::after { position: absolute; content: ""; bottom: -1px; left: 0; right: 0; height: 3px; background: var(--brand); }
 .operations button span { padding-left: 7px; font-weight: 570; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .actions { gap: 8px; padding-block: 8px; }
-.actions button, .more button, .dialogFooter button, .mapList button { border: 1px solid var(--line); background: #fff; color: var(--brand); padding: 8px 13px; min-height: 41px; font-weight: 740; }
-.actions button:hover, .more button:hover, .dialogFooter button:hover, .mapList button:hover { background: var(--paper); }
-.actions .mapAction, .dialogFooter .primary, .mapList button[aria-pressed='true'] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.actions button, .actions .mapAction, .more button, .more a, .dialogFooter button { border: 1px solid var(--line); background: #fff; color: var(--brand); padding: 8px 13px; min-height: 41px; font-weight: 740; }
+.actions button:hover, .more button:hover, .more a:hover, .dialogFooter button:hover { background: var(--paper); }
+.actions .mapAction, .dialogFooter .primary { background: var(--brand); border-color: var(--brand); color: #fff; display: inline-flex; align-items: center; text-decoration: none; }
 .actions .mapAction:hover, .dialogFooter .primary:hover { background: var(--brand-deep); }
 .applied { display: inline-block; width: 6px; height: 6px; margin-left: 6px; vertical-align: middle; border-radius: 50%; background: var(--sky); }
 .quickTypes { gap: 8px; padding: 14px 3px 10px; margin-inline: -3px; overflow-x: auto; scrollbar-width: thin; }
@@ -98,6 +100,8 @@
 .empty { padding: 30px 18px; background: var(--paper); color: var(--ink); }
 .empty a { text-decoration: underline; }
 .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 26px 0 8px; }
+.more:empty { display: none; }
+.more a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .index { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 14px; color: var(--muted); font-size: .8125rem; }
 .index summary { cursor: pointer; }
 .index ul { list-style: disc; padding: 14px 0 0 20px; columns: 2; }
@@ -105,6 +109,14 @@
 .footer { border-top: 1px solid var(--line); background: var(--paper); color: var(--muted); font-size: .75rem; }
 .footerInner { display: grid; gap: 7px; padding-block: 24px 30px; }
 .footer nav { display: flex; flex-wrap: wrap; gap: 7px 20px; margin-top: 5px; color: var(--brand); font-weight: 700; }
+.institutional { border-top: 1px solid var(--line); background: #fff; }
+.institutionalInner { width: min(100% - 64px, 1216px); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)); gap: 36px; padding-block: 33px 43px; }
+.institutional h2, .institutional h3 { color: var(--brand); font-family: inherit; font-weight: 800; line-height: 1.16; letter-spacing: -.03em; }
+.institutional h2 { font-size: clamp(1.5rem, 2.4vw, 2.05rem); max-width: 20ch; }
+.institutional h3 { font-size: 1.03rem; margin: 4px 0 0; }
+.institutional p { margin: 10px 0 12px; color: var(--muted); }
+.institutional a { color: var(--brand); font-weight: 720; text-decoration: underline; text-underline-offset: 3px; }
+.institutional ul { display: grid; gap: 5px; margin: 10px 0 0; list-style: none; padding: 0; }
 
 .dialog { position: fixed; inset: 0; margin: auto; padding: 0; width: min(540px, calc(100% - 24px)); max-height: calc(100dvh - 24px); background: #fff; color: var(--ink); border: 0; }
 .dialog::backdrop { background: rgb(23 24 59 / .62); }
@@ -117,21 +129,33 @@
 .fields label { display: grid; gap: 5px; font-weight: 650; }
 .fields input, .fields select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 0; padding: 7px 10px; font-weight: 500; }
 .fields p { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; }
-.mapDialog { width: min(940px, calc(100% - 24px)); }
-.mapCanvas { width: 100%; height: min(48dvh, 480px); min-height: 230px; background: var(--paper); isolation: isolate; }
-.mapInfo { display: grid; padding: 16px 20px; gap: 10px; }
-.mapInfo a { color: var(--brand); font-weight: 700; text-decoration: underline; }
-.mapList { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
-.mapList button { white-space: normal; font-size: .75rem; text-align: left; }
+.mapLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 280px); border: 1px solid var(--line); }
+.mapFrame { position: relative; min-width: 0; isolation: isolate; }
+.catalog .mapCanvas { width: 100%; height: clamp(400px, 59dvh, 670px); background: var(--soft); isolation: isolate; touch-action: none; overscroll-behavior: contain; }
+.mapLoading { background: var(--paper); color: var(--muted); min-height: 400px; display: grid; place-items: center; }
+.mapInfo { min-width: 0; height: clamp(400px, 59dvh, 670px); display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.catalog .mapCount { font-weight: 800; color: var(--brand); padding: 14px 14px 8px; }
+.catalog .mapNote { font-size: .75rem; color: var(--muted); padding: 0 14px 8px; }
+.mapList { overflow: auto; overscroll-behavior: contain; min-height: 0; list-style: none; padding: 0; }
+.mapList button { width: 100%; display: grid; gap: 2px; min-height: 47px; border: 0; border-top: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 14px; font-size: .75rem; text-align: left; }
+.mapList button:hover, .mapList button[aria-pressed='true'] { background: var(--soft); color: var(--brand); }
+.mapList button span { color: var(--muted); font-size: .7rem; }
+.catalog .mapReset { position: absolute; top: 12px; right: 12px; z-index: 2; background: #fff; color: var(--brand); border: 1px solid var(--line); padding: 7px 10px; font-weight: 750; }
+.mapSelection { position: absolute; z-index: 2; bottom: 22px; left: 12px; max-width: min(360px, calc(100% - 24px)); background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 9px 12px; display: grid; gap: 4px; }
+.mapSelection a { color: var(--brand); font-weight: 740; text-decoration: underline; text-underline-offset: 3px; }
+.mapPin { border: 2px solid #fff; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.rentPin { background: #187eac; box-shadow: 0 0 0 1px #187eac; }
+.clusterPin { color: #fff; background: var(--brand); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--brand); font: 800 13px/1 "Propietas Montserrat", system-ui, sans-serif; }
+.clusterPin span { display: grid; place-items: center; width: 100%; height: 100%; }
 
 @media (max-width: 959px) {
-  .headerInner, .intro, .main, .footerInner { width: calc(100% - 40px); }
+  .headerInner, .intro, .main, .footerInner, .institutionalInner { width: calc(100% - 40px); }
   .intro { grid-template-columns: minmax(0, 1fr) minmax(235px, .65fr); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 649px) {
-  .headerInner, .intro, .main, .footerInner { width: calc(100% - 32px); }
+  .headerInner, .intro, .main, .footerInner, .institutionalInner { width: calc(100% - 32px); }
   .headerInner { min-height: 67px; }
   .logo img { width: 123px; }
   .header nav a:not(.contact) { display: none; }
@@ -145,15 +169,23 @@
   .operations button { padding-block: 11px; min-height: 51px; font-size: .75rem; }
   .operations button span { padding-left: 3px; font-size: .65rem; }
   .actions { gap: 4px; }
-  .actions button { padding-inline: 7px; min-height: 37px; font-size: .6875rem; }
+  .actions button, .actions .mapAction { padding-inline: 7px; min-height: 37px; font-size: .6875rem; }
   .quickTypes { padding-top: 11px; }
   .quickTypes button { font-size: .75rem; }
   .resultBar { margin-block: 8px 11px; font-size: .75rem; }
   .grid { grid-template-columns: 1fr; gap: 19px; }
   .cover { aspect-ratio: 16 / 10; }
   .index ul { columns: 1; }
-  .dialog:not(.mapDialog) { margin: auto auto 0; width: 100%; max-width: none; }
+  .dialog { margin: auto auto 0; width: 100%; max-width: none; }
   .fields input, .fields select { font-size: 16px; }
+  .institutionalInner { grid-template-columns: 1fr; gap: 23px; padding-block: 25px 32px; }
+  .mapLayout { grid-template-columns: 1fr; }
+  .catalog .mapCanvas { height: max(300px, 48dvh); }
+  .mapLoading { min-height: 300px; }
+  .mapInfo { height: auto; border: 0; border-top: 1px solid var(--line); }
+  .mapList { max-height: 220px; }
+  .catalog .mapReset { font-size: .68rem; }
+  .mapSelection { position: static; border-width: 1px 0 0; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

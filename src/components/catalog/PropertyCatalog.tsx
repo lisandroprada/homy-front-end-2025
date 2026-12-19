@@ -3,18 +3,26 @@
 import dynamic from 'next/dynamic';
 import Image, {type ImageLoaderProps} from 'next/image';
 import Link from 'next/link';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import RentCalculator from '@/components/common/RentCalculator';
 import {formatMoney} from '@/utils/rent-calculator';
 import type {CatalogProperty} from './catalog-data';
 import {defaultFilters, matches, normalize, parseFilters, priceFor, typeName, writeFilters, type Filters, type Operation} from './catalog-filters';
 import styles from './PropertyCatalog.module.css';
 
-const CatalogMap = dynamic(() => import('./CatalogMap'), {ssr: false, loading: () => <p role='status'>Cargando mapa…</p>});
+const CatalogMap = dynamic(() => import('./CatalogMap'), {ssr: false, loading: () => <p className={styles.mapLoading} role='status'>Cargando mapa…</p>});
 const PAGE_SIZE = 12;
+const HOME_SIZE = 6;
 const FALLBACK_WHATSAPP = '5492805095284';
 const operations: {value: Operation; label: string}[] = [{value: 'all', label: 'Todas'}, {value: 'rent', label: 'Alquiler'}, {value: 'sale', label: 'Venta'}];
 const numberFormat = new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2});
+export type CatalogView = 'home' | 'list' | 'map';
+
+function catalogLink(path: '/listing_05' | '/listing_14', filters: Filters) {
+  const url = new URL(path, 'https://www.ipropietas.com.ar');
+  writeFilters(url, filters);
+  return url.pathname + url.search;
+}
 
 function optimizedCover({src, width, quality}: ImageLoaderProps) {
   return src.startsWith('https://api.rentia.com.ar/uploads/')
@@ -73,13 +81,14 @@ function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty
   );
 }
 
-export default function PropertyCatalog({properties, initialFilters}: {properties: CatalogProperty[] | null; initialFilters: Filters}) {
+export default function PropertyCatalog({properties, initialFilters, view, children}: {properties: CatalogProperty[] | null; initialFilters: Filters; view: CatalogView; children?: ReactNode}) {
+  const home = view === 'home';
   const [filters, setFilters] = useState(initialFilters);
-  const [limit, setLimit] = useState(PAGE_SIZE);
-  const [mapOpen, setMapOpen] = useState(false);
+  const [limit, setLimit] = useState(home ? HOME_SIZE : PAGE_SIZE);
+  const [legacyMap, setLegacyMap] = useState(false);
   const [whatsapp, setWhatsapp] = useState(FALLBACK_WHATSAPP);
   const filterDialog = useRef<HTMLDialogElement>(null);
-  const mapDialog = useRef<HTMLDialogElement>(null);
+  const showMap = view === 'map' || legacyMap;
   const currencies = useMemo(() => [...new Set(properties?.map(property => priceFor(property, filters.operation)?.currency).filter((value): value is string => Boolean(value)))].sort(), [properties, filters.operation]);
   const conventionalCurrency = filters.operation === 'rent' ? 'ARS' : 'USD';
   const detectedCurrency = filters.price ? (currencies.includes(conventionalCurrency) ? conventionalCurrency : currencies[0]) : '';
@@ -116,13 +125,8 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
   useEffect(() => {
     const readLocation = () => {
       const url = new URL(window.location.href);
-      if (url.hash) {
-        const decoded = parseFilters(url.searchParams, url.hash);
-        setFilters(decoded);
-        if (url.hash.slice(1).split(',').includes('mapa')) setMapOpen(true);
-      } else {
-        setFilters(parseFilters(url.searchParams));
-      }
+      setFilters(parseFilters(url.searchParams, url.hash));
+      setLegacyMap(url.hash.slice(1).split(',').includes('mapa'));
     };
     readLocation();
     window.addEventListener('popstate', readLocation);
@@ -141,16 +145,13 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
     };
   }, []);
 
-  useEffect(() => {
-    if (mapOpen && !mapDialog.current?.open) mapDialog.current?.showModal();
-  }, [mapOpen]);
-
   function update(next: Filters) {
     const url = new URL(window.location.href);
     writeFilters(url, next);
+    if (legacyMap && view !== 'map') url.hash = 'mapa';
     window.history.replaceState(window.history.state, '', url);
     setFilters(next);
-    setLimit(PAGE_SIZE);
+    setLimit(home ? HOME_SIZE : PAGE_SIZE);
   }
 
   function selectOperation(operation: Operation) {
@@ -162,12 +163,12 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
   const canClear = Object.keys(defaultFilters).some(key => filters[key as keyof Filters] !== defaultFilters[key as keyof Filters]);
 
   return (
-    <div className={styles.catalog}>
+    <div className={styles.catalog} data-view={showMap ? 'map' : view}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <Link href='/' className={styles.logo} aria-label='Propietas Inmobiliaria, inicio'><Image src='/brand/propietas/logo.svg' width={202} height={83} alt='Propietas Inmobiliaria' unoptimized /></Link>
           <nav aria-label='Navegación del catálogo'>
-            <Link href='/listing_05' aria-current='page'>Propiedades</Link>
+            <Link href='/listing_05' aria-current={home ? undefined : 'page'}>Propiedades</Link>
             <Link href='/about_us_03'>Nosotros</Link>
             <Link href='/contact'>Contacto</Link>
             <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, vi el catálogo de Propietas y quiero consultar.')}`} className={styles.contact} target='_blank' rel='noopener noreferrer'>WhatsApp <span aria-hidden='true'>↗</span></a>
@@ -178,8 +179,8 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
         <section className={styles.masthead} aria-labelledby='catalog-title'>
           <div className={styles.intro}>
             <div className={styles.introText}>
-              <h1 id='catalog-title'>Propiedades en venta y alquiler</h1>
-              <p>Rawson, Playa Unión y el Valle del Chubut</p>
+              <h1 id='catalog-title'>{showMap ? 'Mapa de propiedades' : home ? 'Propiedades en Rawson y Playa Unión' : 'Propiedades en venta y alquiler'}</h1>
+              <p>{home && !showMap ? 'Compra, venta y alquiler en el Valle del Chubut' : 'Rawson, Playa Unión y el Valle del Chubut'}</p>
             </div>
             <label className={styles.search}>
               <span className={styles.visuallyHidden}>Buscar por dirección o nombre</span>
@@ -196,7 +197,7 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
             </div>
             <div className={styles.actions}>
               <button type='button' onClick={() => filterDialog.current?.showModal()}>Filtros{canClear && <span className={styles.applied} aria-hidden='true' />}</button>
-              <button type='button' className={styles.mapAction} onClick={() => setMapOpen(true)}>Ver mapa</button>
+              <Link className={styles.mapAction} href={catalogLink(showMap ? '/listing_05' : '/listing_14', filters)} prefetch={false}>{showMap ? 'Ver lista' : 'Ver mapa'}</Link>
             </div>
           </div>
           <div className={styles.quickTypes} aria-label='Tipo de propiedad'>
@@ -207,20 +208,24 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
           <p aria-live='polite'>{properties ? countLabel(results.length) : 'Catálogo no disponible'}</p>
           {canClear && <button type='button' onClick={() => update(defaultFilters)}>Limpiar filtros</button>}
         </div>
-        {!properties ? <p className={styles.empty}>No pudimos cargar las propiedades. <a href='/listing_05'>Volver a intentar</a>.</p> : results.length === 0 ? <p className={styles.empty}>No encontramos propiedades para estos filtros.</p> : (
+        {!properties ? <p className={styles.empty}>No pudimos cargar las propiedades. <a href={catalogLink(showMap ? '/listing_14' : '/listing_05', filters)}>Volver a intentar</a>.</p> : showMap ? (
+          <CatalogMap properties={results} />
+        ) : results.length === 0 ? <p className={styles.empty}>No encontramos propiedades para estos filtros.</p> : (
           <div className={styles.grid}>{results.slice(0, limit).map((property, index) => <PropertyCard key={property.id} property={property} priority={index === 0} whatsapp={whatsapp} />)}</div>
         )}
         <div className={styles.more}>
-          {results.length > limit && <button type='button' onClick={() => setLimit(limit + PAGE_SIZE)}>Ver más propiedades</button>}
-          {counts.closed > 0 && <button type='button' onClick={() => update({...defaultFilters, sold: !filters.sold})}>{filters.sold ? 'Volver a disponibles' : 'Ver vendidas y alquiladas'}</button>}
+          {home && !showMap && <Link href={catalogLink('/listing_05', filters)} prefetch={false}>Ver todo el catálogo <span aria-hidden='true'>→</span></Link>}
+          {!home && !showMap && results.length > limit && <button type='button' onClick={() => setLimit(limit + PAGE_SIZE)}>Ver más propiedades</button>}
+          {!home && counts.closed > 0 && <button type='button' onClick={() => update({...defaultFilters, sold: !filters.sold})}>{filters.sold ? 'Volver a disponibles' : 'Ver vendidas y alquiladas'}</button>}
         </div>
-        {properties && properties.length > PAGE_SIZE && (
+        {!home && properties && properties.length > PAGE_SIZE && (
           <details className={styles.index}>
             <summary>Índice de propiedades</summary>
             <ul>{properties.map(property => <li key={property.id}><Link href={property.webHref || property.href} prefetch={false}>{property.title}</Link></li>)}</ul>
           </details>
         )}
         </div>
+        {children}
       </main>
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
@@ -241,10 +246,6 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
           {!priceEnabled && !filters.sold && <p>Elegí una operación y una moneda para filtrar por precio.</p>}
         </div>
         <div className={styles.dialogFooter}><button type='button' onClick={() => update(defaultFilters)}>Limpiar</button><form method='dialog'><button className={styles.primary}>Ver {countLabel(results.length)}</button></form></div>
-      </dialog>
-      <dialog className={`${styles.dialog} ${styles.mapDialog}`} ref={mapDialog} aria-labelledby='catalog-map-title' onClose={() => setMapOpen(false)}>
-        <div className={styles.dialogHeader}><h2 id='catalog-map-title'>Mapa de propiedades</h2><form method='dialog'><button aria-label='Cerrar mapa'>×</button></form></div>
-        {mapOpen && <CatalogMap properties={results} />}
       </dialog>
     </div>
   );

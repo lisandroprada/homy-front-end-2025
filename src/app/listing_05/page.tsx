@@ -1,6 +1,4 @@
-import PropertyCatalog from '@/components/catalog/PropertyCatalog';
-import {getCatalog} from '@/components/catalog/catalog-data';
-import {parseFilters} from '@/components/catalog/catalog-filters';
+import CatalogPage, {type CatalogSearchParams} from '@/components/catalog/CatalogPage';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,11 +15,6 @@ export const metadata = {
   },
 };
 
-export default async function ListingPage({searchParams}: {searchParams: Promise<Record<string, string | string[] | undefined>>}) {
-  const [resolved, properties] = await Promise.all([searchParams, getCatalog()]);
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(resolved)) {
-    if (typeof value === 'string') query.set(key, value);
-  }
-  return <PropertyCatalog properties={properties} initialFilters={parseFilters(query)} />;
+export default function ListingPage({searchParams}: {searchParams: CatalogSearchParams}) {
+  return <CatalogPage view='list' searchParams={searchParams} />;
 }

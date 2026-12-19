@@ -1,5 +1,6 @@
-import ListingFourteen from '@/components/inner-listing/listing-14';
-import Wrapper from '@/layouts/Wrapper';
+import CatalogPage, {type CatalogSearchParams} from '@/components/catalog/CatalogPage';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Mapa de propiedades en Rawson y Playa Unión',
@@ -13,12 +14,6 @@ export const metadata = {
     images: ['/og/preview.webp'],
   },
 };
-const index = () => {
-  return (
-    <Wrapper>
-      <ListingFourteen />
-    </Wrapper>
-  );
-};
-
-export default index;
+export default function MapPage({searchParams}: {searchParams: CatalogSearchParams}) {
+  return <CatalogPage view='map' searchParams={searchParams} />;
+}
