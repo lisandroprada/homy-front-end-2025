@@ -1,7 +1,6 @@
 import type {Metadata} from 'next';
 import Script from 'next/script';
-import ClientProviders from '@/components/ClientProviders';
-import '../styles/index.scss';
+import './base.css';
 import {Analytics} from '@vercel/analytics/react';
 import {SpeedInsights} from '@vercel/speed-insights/next';
 
@@ -55,12 +54,10 @@ export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
     <html lang='es-AR' suppressHydrationWarning={isDev}>
       <body suppressHydrationWarning={true}>
-        <div className='main-page-wrapper'>
-          <ClientProviders>{children}</ClientProviders>
-        </div>
+        {children}
         {process.env.VERCEL && <Analytics />}
         {process.env.VERCEL && <SpeedInsights />}
-        <Script id='metricool-tracker' strategy='afterInteractive'>
+        <Script id='metricool-tracker' strategy='lazyOnload'>
           {`
             var metricoolScript = document.createElement('script');
             metricoolScript.src = 'https://tracker.metricool.com/resources/be.js';

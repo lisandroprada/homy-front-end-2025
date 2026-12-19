@@ -6,6 +6,8 @@ import Link from 'next/link';
 import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import RentCalculator from '@/components/common/RentCalculator';
 import {formatMoney} from '@/utils/rent-calculator';
+import {BrandFooter, BrandHeader} from './BrandChrome';
+import {usePropietasWhatsApp} from './BrandWhatsApp';
 import type {CatalogProperty} from './catalog-data';
 import {defaultFilters, matches, normalize, parseFilters, priceFor, typeName, writeFilters, type Filters, type Operation} from './catalog-filters';
 import styles from './PropertyCatalog.module.css';
@@ -13,7 +15,6 @@ import styles from './PropertyCatalog.module.css';
 const CatalogMap = dynamic(() => import('./CatalogMap'), {ssr: false, loading: () => <p className={styles.mapLoading} role='status'>Cargando mapa…</p>});
 const PAGE_SIZE = 12;
 const HOME_SIZE = 6;
-const FALLBACK_WHATSAPP = '5492805095284';
 const operations: {value: Operation; label: string}[] = [{value: 'all', label: 'Todas'}, {value: 'rent', label: 'Alquiler'}, {value: 'sale', label: 'Venta'}];
 const numberFormat = new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2});
 export type CatalogView = 'home' | 'list' | 'map';
@@ -86,7 +87,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
   const [filters, setFilters] = useState(initialFilters);
   const [limit, setLimit] = useState(home ? HOME_SIZE : PAGE_SIZE);
   const [legacyMap, setLegacyMap] = useState(false);
-  const [whatsapp, setWhatsapp] = useState(FALLBACK_WHATSAPP);
+  const whatsapp = usePropietasWhatsApp();
   const filterDialog = useRef<HTMLDialogElement>(null);
   const showMap = view === 'map' || legacyMap;
   const currencies = useMemo(() => [...new Set(properties?.map(property => priceFor(property, filters.operation)?.currency).filter((value): value is string => Boolean(value)))].sort(), [properties, filters.operation]);
@@ -131,17 +132,9 @@ export default function PropertyCatalog({properties, initialFilters, view, child
     readLocation();
     window.addEventListener('popstate', readLocation);
     window.addEventListener('hashchange', readLocation);
-    const controller = new AbortController();
-    fetch('/api/v1/property/public/contact', {signal: controller.signal})
-      .then(response => response.ok ? response.json() : null)
-      .then(data => {
-        if (typeof data?.whatsapp?.number === 'string' && /^[1-9]\d{10,14}$/.test(data.whatsapp.number)) setWhatsapp(data.whatsapp.number);
-      })
-      .catch(() => {});
     return () => {
       window.removeEventListener('popstate', readLocation);
       window.removeEventListener('hashchange', readLocation);
-      controller.abort();
     };
   }, []);
 
@@ -164,17 +157,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
 
   return (
     <div className={styles.catalog} data-view={showMap ? 'map' : view}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link href='/' className={styles.logo} aria-label='Propietas Inmobiliaria, inicio'><Image src='/brand/propietas/logo.svg' width={202} height={83} alt='Propietas Inmobiliaria' unoptimized /></Link>
-          <nav aria-label='Navegación del catálogo'>
-            <Link href='/listing_05' aria-current={home ? undefined : 'page'}>Propiedades</Link>
-            <Link href='/about_us_03'>Nosotros</Link>
-            <Link href='/contact'>Contacto</Link>
-            <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, vi el catálogo de Propietas y quiero consultar.')}`} className={styles.contact} target='_blank' rel='noopener noreferrer'>WhatsApp <span aria-hidden='true'>↗</span></a>
-          </nav>
-        </div>
-      </header>
+      <BrandHeader active={home ? undefined : 'properties'} whatsapp={whatsapp} />
       <main>
         <section className={styles.masthead} aria-labelledby='catalog-title'>
           <div className={styles.intro}>
@@ -227,13 +210,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
         </div>
         {children}
       </main>
-      <footer className={styles.footer}>
-        <div className={styles.footerInner}>
-          <p>Propietas Inmobiliaria · Lisandro E. Prada Toledo, Corredor Inmobiliario M.P. Nº 117 COCICH · Netra S.R.L. CUIT 33-71094361-9 · Gregorio Mayo 106, Rawson, Chubut.</p>
-          <p>Las imágenes, medidas y superficies son orientativas y pueden sufrir modificaciones. Precios y disponibilidad sujetos a cambio sin previo aviso.</p>
-          <nav aria-label='Información de Propietas'><Link href='/contact'>Contacto</Link><Link href='/faq'>Preguntas frecuentes</Link><Link href='/politica-de-privacidad'>Privacidad</Link></nav>
-        </div>
-      </footer>
+      <BrandFooter />
       <dialog className={styles.dialog} ref={filterDialog} aria-labelledby='catalog-filters-title'>
         <div className={styles.dialogHeader}><h2 id='catalog-filters-title'>Filtros</h2><form method='dialog'><button aria-label='Cerrar filtros'>×</button></form></div>
         <div className={styles.fields}>

@@ -44,7 +44,7 @@ const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_
   return (
     <>
       <button type='button' className={`${styles.trigger}${brand}`} onClick={() => setOpen(true)}>
-        <i className='bi bi-calculator' aria-hidden='true'></i> Calculadora de condiciones
+        {appearance !== 'propietas' && <i className='bi bi-calculator' aria-hidden='true' />} Calculadora de condiciones
       </button>
       {open &&
         createPortal(

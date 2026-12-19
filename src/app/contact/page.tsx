@@ -1,5 +1,6 @@
-import Contact from '@/components/inner-pages/contact';
-import Wrapper from '@/layouts/Wrapper';
+import {BrandPage} from '@/components/catalog/BrandChrome';
+import BrandContactForm from '@/components/catalog/BrandContactForm';
+import styles from '@/components/catalog/PropertyCatalog.module.css';
 
 export const metadata = {
   title: 'Contacto de la inmobiliaria en Rawson',
@@ -33,13 +34,20 @@ const jsonLd = {
   ],
 };
 
-const index = () => {
+export default function ContactPage() {
   return (
-    <Wrapper>
+    <BrandPage active='contact' title='Contacto' description='Escribinos por una propiedad, una tasación o una consulta sobre alquileres.'>
       <script type='application/ld+json' dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} />
-      <Contact />
-    </Wrapper>
+      <div className={styles.informationLayout}>
+        <BrandContactForm />
+        <aside className={styles.infoPanel} aria-labelledby='office-title'>
+          <h2 id='office-title'>Nuestra oficina</h2>
+          <address>Gregorio Mayo 106<br />Rawson, Chubut</address>
+          <a href='https://www.google.com/maps/search/?api=1&query=Gregorio%20Mayo%20106%2C%20Rawson%2C%20Chubut' target='_blank' rel='noopener noreferrer'>Cómo llegar <span aria-hidden='true'>↗</span></a>
+          <h3>Correo electrónico</h3>
+          <a href='mailto:info@ipropietas.com.ar'>info@ipropietas.com.ar</a>
+        </aside>
+      </div>
+    </BrandPage>
   );
-};
-
-export default index;
+}

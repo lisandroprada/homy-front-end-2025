@@ -1,5 +1,6 @@
+import {BrandPage} from '@/components/catalog/BrandChrome';
 import PrivacyPolicy from '@/components/inner-pages/privacy-policy';
-import Wrapper from '@/layouts/Wrapper';
+import styles from '@/components/catalog/PropertyCatalog.module.css';
 
 export const metadata = {
   title: 'Política de Privacidad',
@@ -14,12 +15,10 @@ export const metadata = {
   },
 };
 
-const index = () => {
+export default function PrivacyPage() {
   return (
-    <Wrapper>
-      <PrivacyPolicy />
-    </Wrapper>
+    <BrandPage title='Política de privacidad'>
+      <article className={styles.bodyCopy}><PrivacyPolicy /></article>
+    </BrandPage>
   );
-};
-
-export default index;
+}

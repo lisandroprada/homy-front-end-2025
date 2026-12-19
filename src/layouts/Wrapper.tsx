@@ -1,15 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ToastContainer } from "react-toastify";
 import { animationCreate } from "@/utils/utils";
 import ScrollToTop from "@/components/common/ScrollToTop";
+import ClientProviders from '@/components/ClientProviders';
+import '../styles/index.scss';
 
 if (typeof window !== "undefined") {
     require("bootstrap/dist/js/bootstrap");
 }
 
-const Wrapper = ({ children }: any) => {
+const Wrapper = ({ children }: {children: ReactNode}) => {
     useEffect(() => {
         // animation
         const timer = setTimeout(() => {
@@ -20,11 +22,15 @@ const Wrapper = ({ children }: any) => {
     }, []);
 
 
-    return <>
-        {children}
-        <ScrollToTop />
-        <ToastContainer position="top-center" />
-    </>;
+    return (
+        <div className='main-page-wrapper'>
+            <ClientProviders>
+                {children}
+                <ScrollToTop />
+                <ToastContainer position="top-center" />
+            </ClientProviders>
+        </div>
+    );
 }
 
 export default Wrapper

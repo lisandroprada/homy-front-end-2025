@@ -1,5 +1,7 @@
-import Faq from '@/components/inner-pages/faq';
-import Wrapper from '@/layouts/Wrapper';
+import Link from 'next/link';
+import {BrandPage} from '@/components/catalog/BrandChrome';
+import questions from '@/data/inner-data/FaqData';
+import styles from '@/components/catalog/PropertyCatalog.module.css';
 
 export const metadata = {
   title: 'Preguntas frecuentes',
@@ -13,12 +15,25 @@ export const metadata = {
     images: ['/og/preview.webp'],
   },
 };
-const index = () => {
-  return (
-    <Wrapper>
-      <Faq />
-    </Wrapper>
-  );
-};
 
-export default index;
+export default function FaqPage() {
+  return (
+    <BrandPage title='Preguntas frecuentes' description='Respuestas sobre venta, alquiler, compra y tasación de propiedades.'>
+      <div className={styles.informationLayout}>
+        <div className={styles.faqGroups}>
+          {questions.map(group => (
+            <section key={group.id} aria-labelledby={`faq-${group.id}`}>
+              <h2 id={`faq-${group.id}`}>{group.title.charAt(0) + group.title.slice(1).toLowerCase()}</h2>
+              {group.faq.map(item => <details key={item.id}><summary>{item.question}</summary><p>{item.answer}</p></details>)}
+            </section>
+          ))}
+        </div>
+        <aside className={styles.infoPanel} aria-labelledby='faq-contact-title'>
+          <h2 id='faq-contact-title'>¿Tenés otra consulta?</h2>
+          <p>Contanos qué estás buscando y te orientamos.</p>
+          <Link href='/contact' prefetch={false}>Contactanos <span aria-hidden='true'>→</span></Link>
+        </aside>
+      </div>
+    </BrandPage>
+  );
+}
