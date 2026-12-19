@@ -28,7 +28,7 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
       const title = document.createElement('span');
       title.textContent = item.title;
       const marker = circleMarker([item.lat, item.lng], {
-        radius: 8, weight: 2, color: '#fff', fillColor: item.rent ? '#187a68' : '#204c42', fillOpacity: 0.95,
+        radius: 8, weight: 2, color: '#fff', fillColor: item.rent ? '#187eac' : '#2e3092', fillOpacity: 0.95,
       }).bindTooltip(title).addTo(group);
       marker.on('click', () => setActive(item.id));
       markerIndex.set(item.id, marker);
@@ -52,7 +52,7 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
       <div ref={canvas} className={styles.mapCanvas} aria-label='Ubicación de las propiedades filtradas' />
       <div className={styles.mapInfo}>
         <p>{located.length === 1 ? '1 propiedad en el mapa' : `${located.length} propiedades en el mapa`}{missing > 0 && ` · ${missing} sin ubicación en el mapa`}</p>
-        {selected && <Link href={`/listing_details_05/${selected.id}`}>{selected.title} · Ver ficha</Link>}
+        {selected && <Link href={selected.href} prefetch={false}>{selected.title} · {selected.micrositeHref ? 'Ver micrositio' : 'Ver ficha'}</Link>}
         <ul className={styles.mapList} aria-label='Propiedades en el mapa'>
           {located.map(item => <li key={item.id}><button type='button' aria-pressed={active === item.id} onClick={() => {setActive(item.id); markers.current.get(item.id)?.openTooltip();}}>{item.title}</button></li>)}
         </ul>

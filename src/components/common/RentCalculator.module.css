@@ -124,3 +124,10 @@
   color: #fff;
   filter: brightness(0.95);
 }
+
+.trigger.propietas { color: #2e3092; text-decoration: none; }
+.trigger.propietas:hover { color: #222477; text-decoration: underline; }
+.dialog.propietas { color: #1b1d3a; font-family: "Propietas Montserrat", system-ui, sans-serif; }
+.propietas .title { color: #2e3092; font-family: inherit; font-weight: 800; }
+.propietas .total { background: #eaf0fa; color: #2e3092; }
+.propietas .cta { background: #2e3092; }

@@ -99,9 +99,9 @@ function locationMatches(property: CatalogProperty, value: string) {
 }
 
 export function matches(property: CatalogProperty, filters: Filters, currency: string) {
-  if (property.sold !== filters.sold) return false;
-  if (!property.sold && filters.operation === 'rent' && !property.rent) return false;
-  if (!property.sold && filters.operation === 'sale' && !property.sale) return false;
+  if (Boolean(property.closed) !== filters.sold) return false;
+  if (!property.closed && filters.operation === 'rent' && !property.rent) return false;
+  if (!property.closed && filters.operation === 'sale' && !property.sale) return false;
   if (filters.type && (filters.type === 'LOCAL' || filters.type === 'LOCAL_COMERCIAL' ? !['LOCAL', 'LOCAL_COMERCIAL'].includes(property.type) : property.type !== filters.type)) return false;
   if (filters.location && !locationMatches(property, filters.location)) return false;
   if (filters.bedrooms && (property.bedrooms ?? 0) < filters.bedrooms) return false;

@@ -6,12 +6,15 @@ type Place = {_id: string; name: string};
 
 export interface CatalogProperty {
   id: string;
+  href: string;
+  webHref?: string;
+  micrositeHref?: string;
   title: string;
   address: string;
   locality?: Place;
   barrio?: string;
   type: string;
-  sold: boolean;
+  closed?: 'Vendida' | 'Alquilada';
   sale: boolean;
   rent: boolean;
   salePrice?: Price;
@@ -51,6 +54,12 @@ interface PublicPage {
   meta: {totalPages: number};
 }
 
+interface PublicMicrosite extends Omit<PublicProperty, 'status' | 'valueForSale' | 'valueForRent'> {
+  valueForSale: Price | null;
+  valueForRent: Price | null;
+  microsite: {url: string; status: string; available: boolean; operations: ('sale' | 'rent')[]};
+}
+
 function publicPrice(price?: Price) {
   return price && Number.isFinite(price.amount) && price.amount > 0 ? price : undefined;
 }
@@ -66,12 +75,14 @@ function toCatalogProperty(raw: PublicProperty): CatalogProperty {
   const specs = property.specs;
   return {
     id: property._id,
+    href: `/listing_details_05/${property._id}`,
+    webHref: `/listing_details_05/${property._id}`,
     title: property.title || property.address || 'Propiedad',
     address: property.address || '',
     locality: property.locality,
     barrio: property.barrio,
     type: property.type || 'PROPIEDAD',
-    sold,
+    closed: sold ? 'Vendida' : undefined,
     sale,
     rent,
     salePrice: lowestLot ? {amount: lowestLot.price!, currency: lowestLot.currency!} : sale ? publicPrice(property.valueForSale) : undefined,
@@ -87,6 +98,38 @@ function toCatalogProperty(raw: PublicProperty): CatalogProperty {
   };
 }
 
+function micrositeUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function mergeCatalog(web: CatalogProperty[], microsites: PublicMicrosite[]) {
+  const byId = new Map(web.map(property => [property.id, property]));
+  const featured = new Map<string, CatalogProperty>();
+  for (const item of microsites) {
+    const microsite = item.microsite;
+    if (!microsite || microsite.status === 'OCULTA') continue;
+    const href = micrositeUrl(microsite.url);
+    if (!href) continue;
+    const webCard = byId.get(item._id);
+    const closed = microsite.status === 'ALQUILADA' ? 'Alquilada' : !microsite.available || webCard?.closed ? 'Vendida' : undefined;
+    const property = toCatalogProperty({
+      ...item,
+      status: closed ? 'VENDIDO' : 'DISPONIBLE',
+      publishForSale: !closed && microsite.operations.includes('sale'),
+      publishForRent: !closed && microsite.operations.includes('rent'),
+      valueForSale: item.valueForSale ?? undefined,
+      valueForRent: item.valueForRent ?? undefined,
+    });
+    featured.set(property.id, {...property, href, micrositeHref: href, webHref: webCard?.webHref, closed});
+  }
+  return [...featured.values(), ...web.filter(property => !featured.has(property.id))];
+}
+
 async function getPage(page: number): Promise<PublicPage> {
   const response = await fetch(`${PUBLIC_API}/property/public?page=${page}&pageSize=100&sort=-createdAt`, {
     cache: 'no-store',
@@ -96,8 +139,7 @@ async function getPage(page: number): Promise<PublicPage> {
   return response.json();
 }
 
-/** One compact card per public UUID. The API owns visibility for both the list and details. */
-export async function getCatalog(): Promise<CatalogProperty[] | null> {
+async function getWebCatalog() {
   try {
     const first = await getPage(0);
     const rest = await Promise.all(Array.from({length: Math.max(0, first.meta.totalPages - 1)}, (_, index) => getPage(index + 1)));
@@ -107,4 +149,22 @@ export async function getCatalog(): Promise<CatalogProperty[] | null> {
     console.error('No se pudo cargar el catálogo público', error);
     return null;
   }
+}
+
+async function getMicrosites(): Promise<PublicMicrosite[] | null> {
+  try {
+    const response = await fetch(`${PUBLIC_API}/property/public/microsites`, {cache: 'no-store', signal: AbortSignal.timeout(3500)});
+    if (!response.ok) throw new Error(`Rentia micrositios: HTTP ${response.status}`);
+    const data = await response.json();
+    return Array.isArray(data.items) ? data.items : null;
+  } catch (error) {
+    console.error('No se pudo cargar el catálogo de micrositios', error);
+    return null;
+  }
+}
+
+/** Rentia publishes each surface independently. Render one card per UUID with its public destinations. */
+export async function getCatalog() {
+  const [web, microsites] = await Promise.all([getWebCatalog(), getMicrosites()]);
+  return web || microsites ? mergeCatalog(web ?? [], microsites ?? []) : null;
 }

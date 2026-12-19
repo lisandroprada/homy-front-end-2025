@@ -12,7 +12,7 @@ import styles from './PropertyCatalog.module.css';
 
 const CatalogMap = dynamic(() => import('./CatalogMap'), {ssr: false, loading: () => <p role='status'>Cargando mapa…</p>});
 const PAGE_SIZE = 12;
-const FALLBACK_WHATSAPP = '5492804688204';
+const FALLBACK_WHATSAPP = '5492805095284';
 const operations: {value: Operation; label: string}[] = [{value: 'all', label: 'Todas'}, {value: 'rent', label: 'Alquiler'}, {value: 'sale', label: 'Venta'}];
 const numberFormat = new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2});
 
@@ -41,20 +41,20 @@ function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty
     .filter((value): value is string => Boolean(value?.trim()))
     .map(value => [normalize(value), value.trim()])).values()].join(', ');
   const facts = propertyFacts(property);
-  const label = property.sold ? 'Vendida' : property.sale && property.rent ? 'Alquiler y venta' : property.rent ? 'Alquiler' : 'Venta';
+  const label = property.closed || (property.sale && property.rent ? 'Alquiler y venta' : property.rent ? 'Alquiler' : 'Venta');
   const image = property.cover;
   return (
     <article className={styles.card}>
-      <Link href={`/listing_details_05/${property.id}`} className={styles.cardLink} prefetch={false}>
+      <Link href={property.href} className={styles.cardLink} prefetch={false}>
         <div className={styles.cover}>
-          {image && <Image loader={optimizedCover} src={image} alt='' fill sizes='(min-width: 1240px) 380px, (min-width: 960px) 31vw, (min-width: 650px) 47vw, 94vw' preload={priority} />}
-          <span className={styles.badge} data-sold={property.sold}>{label}</span>
+          {image && <Image loader={optimizedCover} src={image} alt={`Foto de ${property.title}`} fill sizes='(min-width: 1280px) 390px, (min-width: 960px) 31vw, (min-width: 650px) 47vw, 92vw' preload={priority} />}
+          <span className={styles.badge} data-closed={Boolean(property.closed)}>{label}</span>
         </div>
         <div className={styles.cardBody}>
           <h2>{property.title}</h2>
           <p className={styles.location}>{place || typeName(property.type)}</p>
           {facts && <p className={styles.facts}>{facts}</p>}
-          {property.sold ? <p className={styles.location}>Ya no está disponible</p> : (
+          {property.closed ? <p className={styles.location}>Ya no está disponible</p> : (
             <div className={styles.prices}>
               {property.rent && <p><strong>{property.rentPrice ? formatMoney(property.rentPrice.amount, property.rentPrice.currency) : 'Consultar alquiler'}</strong>{property.rentPrice && <small> por mes</small>}</p>}
               {property.sale && <p>{property.rent && <small>Venta </small>}<strong>{property.salePrice ? `${property.saleFrom ? 'Desde ' : ''}${formatMoney(property.salePrice.amount, property.salePrice.currency)}` : 'Consultar valor'}</strong></p>}
@@ -62,7 +62,13 @@ function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty
           )}
         </div>
       </Link>
-      {property.rentPrice && <div className={styles.calculator}><RentCalculator title={property.title} rentAmount={property.rentPrice.amount} currency={property.rentPrice.currency} whatsappNumber={whatsapp} /></div>}
+      <div className={styles.cardActions}>
+        <Link href={property.href} prefetch={false} className={styles.cardAction} aria-label={`${property.micrositeHref ? 'Ver micrositio' : 'Ver ficha'} de ${property.title}`}>
+          {property.micrositeHref ? 'Ver micrositio' : 'Ver ficha'} <span aria-hidden='true'>{property.micrositeHref ? '↗' : '→'}</span>
+        </Link>
+        {property.micrositeHref && property.webHref && <Link href={property.webHref} prefetch={false} aria-label={`Ficha web de ${property.title}`}>Ficha web</Link>}
+        {property.rentPrice && <RentCalculator title={property.title} rentAmount={property.rentPrice.amount} currency={property.rentPrice.currency} whatsappNumber={whatsapp} appearance='propietas' />}
+      </div>
     </article>
   );
 }
@@ -88,10 +94,10 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
     return [...options].sort(([, a], [, b]) => a.localeCompare(b, 'es'));
   }, [properties]);
   const counts = useMemo(() => ({
-    all: properties?.filter(property => !property.sold).length ?? 0,
+    all: properties?.filter(property => !property.closed).length ?? 0,
     rent: properties?.filter(property => property.rent).length ?? 0,
     sale: properties?.filter(property => property.sale).length ?? 0,
-    sold: properties?.filter(property => property.sold).length ?? 0,
+    closed: properties?.filter(property => property.closed).length ?? 0,
   }), [properties]);
 
   const results = useMemo(() => {
@@ -159,22 +165,42 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
     <div className={styles.catalog}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link href='/' className={styles.logo} aria-label='Propietas Inmobiliaria, inicio'><Image src='/assets/images/logo/logo_propietas_01.svg' width={151} height={42} alt='Propietas Inmobiliaria' unoptimized /></Link>
-          <nav aria-label='Navegación del catálogo'><Link href='/about_us_03'>Nosotros</Link><Link href='/contact'>Contacto</Link><a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, vi el catálogo de Propietas y quiero consultar.')}`} className={styles.contact} target='_blank' rel='noopener noreferrer'>WhatsApp</a></nav>
+          <Link href='/' className={styles.logo} aria-label='Propietas Inmobiliaria, inicio'><Image src='/brand/propietas/logo.svg' width={202} height={83} alt='Propietas Inmobiliaria' unoptimized /></Link>
+          <nav aria-label='Navegación del catálogo'>
+            <Link href='/listing_05' aria-current='page'>Propiedades</Link>
+            <Link href='/about_us_03'>Nosotros</Link>
+            <Link href='/contact'>Contacto</Link>
+            <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent('Hola, vi el catálogo de Propietas y quiero consultar.')}`} className={styles.contact} target='_blank' rel='noopener noreferrer'>WhatsApp <span aria-hidden='true'>↗</span></a>
+          </nav>
         </div>
       </header>
-      <main className={styles.main}>
-        <h1>Propiedades en venta y alquiler</h1>
-        <div className={styles.operations} aria-label='Operación'>
-          {operations.map(({value, label}) => <button key={value} type='button' aria-pressed={filters.operation === value && !filters.sold} onClick={() => selectOperation(value)}>{label}<span>{counts[value]}</span></button>)}
-        </div>
+      <main>
+        <section className={styles.masthead} aria-labelledby='catalog-title'>
+          <div className={styles.intro}>
+            <div className={styles.introText}>
+              <h1 id='catalog-title'>Propiedades en venta y alquiler</h1>
+              <p>Rawson, Playa Unión y el Valle del Chubut</p>
+            </div>
+            <label className={styles.search}>
+              <span className={styles.visuallyHidden}>Buscar por dirección o nombre</span>
+              <span aria-hidden='true' className={styles.searchIcon} />
+              <input type='search' value={filters.search} maxLength={120} placeholder='Buscar por dirección o nombre' onChange={event => update({...filters, search: event.target.value})} />
+            </label>
+          </div>
+        </section>
+        <div className={styles.main}>
         <div className={styles.toolbar}>
+          <div className={styles.toolbarTop}>
+            <div className={styles.operations} role='group' aria-label='Operación'>
+              {operations.map(({value, label}) => <button key={value} type='button' aria-pressed={filters.operation === value && !filters.sold} onClick={() => selectOperation(value)}>{label}<span>{counts[value]}</span></button>)}
+            </div>
+            <div className={styles.actions}>
+              <button type='button' onClick={() => filterDialog.current?.showModal()}>Filtros{canClear && <span className={styles.applied} aria-hidden='true' />}</button>
+              <button type='button' className={styles.mapAction} onClick={() => setMapOpen(true)}>Ver mapa</button>
+            </div>
+          </div>
           <div className={styles.quickTypes} aria-label='Tipo de propiedad'>
             {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{label}</button>)}
-          </div>
-          <div className={styles.actions}>
-            <button type='button' onClick={() => filterDialog.current?.showModal()}>Filtros {canClear && <span aria-hidden='true'>·</span>}</button>
-            <button type='button' onClick={() => setMapOpen(true)}>Mapa</button>
           </div>
         </div>
         <div className={styles.resultBar}>
@@ -186,22 +212,26 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
         )}
         <div className={styles.more}>
           {results.length > limit && <button type='button' onClick={() => setLimit(limit + PAGE_SIZE)}>Ver más propiedades</button>}
-          {counts.sold > 0 && <button type='button' onClick={() => update({...defaultFilters, sold: !filters.sold})}>{filters.sold ? 'Volver a disponibles' : 'Ver propiedades vendidas'}</button>}
+          {counts.closed > 0 && <button type='button' onClick={() => update({...defaultFilters, sold: !filters.sold})}>{filters.sold ? 'Volver a disponibles' : 'Ver vendidas y alquiladas'}</button>}
         </div>
         {properties && properties.length > PAGE_SIZE && (
           <details className={styles.index}>
             <summary>Índice de propiedades</summary>
-            <ul>{properties.map(property => <li key={property.id}><Link href={`/listing_details_05/${property.id}`} prefetch={false}>{property.title}</Link></li>)}</ul>
+            <ul>{properties.map(property => <li key={property.id}><Link href={property.webHref || property.href} prefetch={false}>{property.title}</Link></li>)}</ul>
           </details>
         )}
+        </div>
       </main>
       <footer className={styles.footer}>
-        <Link href='/'>Propietas Inmobiliaria</Link><span>Gregorio Mayo 106, Rawson, Chubut</span><Link href='/faq'>Preguntas frecuentes</Link>
+        <div className={styles.footerInner}>
+          <p>Propietas Inmobiliaria · Lisandro E. Prada Toledo, Corredor Inmobiliario M.P. Nº 117 COCICH · Netra S.R.L. CUIT 33-71094361-9 · Gregorio Mayo 106, Rawson, Chubut.</p>
+          <p>Las imágenes, medidas y superficies son orientativas y pueden sufrir modificaciones. Precios y disponibilidad sujetos a cambio sin previo aviso.</p>
+          <nav aria-label='Información de Propietas'><Link href='/contact'>Contacto</Link><Link href='/faq'>Preguntas frecuentes</Link><Link href='/politica-de-privacidad'>Privacidad</Link></nav>
+        </div>
       </footer>
       <dialog className={styles.dialog} ref={filterDialog} aria-labelledby='catalog-filters-title'>
         <div className={styles.dialogHeader}><h2 id='catalog-filters-title'>Filtros</h2><form method='dialog'><button aria-label='Cerrar filtros'>×</button></form></div>
         <div className={styles.fields}>
-          <label>Dirección o nombre<input type='search' value={filters.search} maxLength={120} placeholder='Buscar por dirección' onChange={event => update({...filters, search: event.target.value})} /></label>
           <label>Tipo de propiedad<select value={filters.type} onChange={event => update({...filters, type: event.target.value})}><option value=''>Todos</option>{types.map(type => <option key={type} value={type}>{typeName(type)}</option>)}{filters.type && !types.includes(filters.type) && <option value={filters.type}>{typeName(filters.type)}</option>}</select></label>
           <label>Localidad o barrio<select value={selectedLocation} onChange={event => update({...filters, location: event.target.value})}><option value=''>Todas</option>{locations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}{selectedLocation && !locations.some(([value]) => value === selectedLocation) && <option value={selectedLocation}>{selectedLocation.replace(/^zone:/, '').replaceAll('-', ' ')}</option>}</select></label>
           <label>Dormitorios<select value={filters.bedrooms} onChange={event => update({...filters, bedrooms: Number(event.target.value)})}><option value={0}>Cualquiera</option>{[...new Set([1, 2, 3, 4, ...(filters.bedrooms > 4 ? [filters.bedrooms] : [])])].map(value => <option key={value} value={value}>{value} o más</option>)}</select></label>

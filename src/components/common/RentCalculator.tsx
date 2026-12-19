@@ -19,9 +19,11 @@ interface RentCalculatorProps {
   currency: string;
   title: string;
   whatsappNumber?: string;
+  appearance?: 'propietas';
 }
 
-const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_NUMBER}: RentCalculatorProps) => {
+const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_NUMBER, appearance}: RentCalculatorProps) => {
+  const brand = appearance === 'propietas' ? ` ${styles.propietas}` : '';
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -41,13 +43,13 @@ const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_
 
   return (
     <>
-      <button type='button' className={styles.trigger} onClick={() => setOpen(true)}>
+      <button type='button' className={`${styles.trigger}${brand}`} onClick={() => setOpen(true)}>
         <i className='bi bi-calculator' aria-hidden='true'></i> Calculadora de condiciones
       </button>
       {open &&
         createPortal(
           <div className={styles.overlay} onClick={() => setOpen(false)}>
-            <div className={styles.dialog} role='dialog' aria-modal='true' aria-label='Calculadora de condiciones de alquiler' onClick={(e) => e.stopPropagation()}>
+            <div className={`${styles.dialog}${brand}`} role='dialog' aria-modal='true' aria-label='Calculadora de condiciones de alquiler' onClick={(e) => e.stopPropagation()}>
               <div className={styles.header}>
                 <h2 className={styles.title}>Condiciones de alquiler</h2>
                 <button type='button' className={styles.close} onClick={() => setOpen(false)} aria-label='Cerrar'>
