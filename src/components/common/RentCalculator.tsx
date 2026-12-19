@@ -18,9 +18,10 @@ interface RentCalculatorProps {
   rentAmount: number;
   currency: string;
   title: string;
+  whatsappNumber?: string;
 }
 
-const RentCalculator = ({rentAmount, currency, title}: RentCalculatorProps) => {
+const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_NUMBER}: RentCalculatorProps) => {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -84,7 +85,7 @@ const RentCalculator = ({rentAmount, currency, title}: RentCalculatorProps) => {
                 monto mensual va a ser mayor al inicial. Honorarios calculados sobre {RENT_CONTRACT_MONTHS} meses a alquiler inicial. Valores orientativos, sujetos a cambio sin previo aviso.
               </p>
 
-              <a className={styles.cta} href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waText)}`} target='_blank' rel='noopener noreferrer'>
+              <a className={styles.cta} href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waText)}`} target='_blank' rel='noopener noreferrer'>
                 Consultar por WhatsApp
               </a>
             </div>
