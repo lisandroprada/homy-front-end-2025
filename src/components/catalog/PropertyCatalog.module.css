@@ -41,7 +41,6 @@
 
 .masthead { background: var(--paper); }
 .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 338px); align-items: end; gap: 28px; padding-block: 31px 29px; }
-.introText { border-left: 4px solid var(--sky); padding-left: 22px; }
 .catalog h1 { max-width: 760px; color: var(--brand); font: 850 clamp(2.125rem, 4vw, 3.65rem)/1.04 "Propietas Montserrat", system-ui, sans-serif; letter-spacing: -.05em; text-wrap: balance; }
 .introText p { margin-top: 11px; color: var(--muted); font-weight: 570; }
 .search { display: flex; position: relative; align-items: center; min-width: 0; }
@@ -79,8 +78,8 @@
 .cover { position: relative; aspect-ratio: 16 / 9; background: var(--soft); overflow: hidden; }
 .cover img { object-fit: cover; transition: transform 220ms ease; }
 .cardLink:hover img { transform: scale(1.025); }
-.badge { position: absolute; top: 13px; left: 13px; padding: 5px 8px 5px 10px; border-left: 3px solid var(--sky); background: #fff; color: var(--brand); font-size: .6875rem; font-weight: 770; }
-.badge[data-closed='true'] { border-color: #8890a9; color: var(--muted); }
+.badge { position: absolute; top: 13px; left: 13px; padding: 5px 9px; background: #fff; color: var(--brand); font-size: .6875rem; font-weight: 770; }
+.badge[data-closed='true'] { background: var(--soft); color: var(--muted); }
 .cardBody { padding: 15px 16px 13px; display: flex; flex-direction: column; flex: 1; gap: 5px; }
 .catalog .card h2 { color: var(--ink); font: 790 1.13rem/1.25 "Propietas Montserrat", system-ui, sans-serif; letter-spacing: -.035em; text-wrap: pretty; }
 .cardLink:hover h2 { color: var(--brand); }
@@ -137,7 +136,6 @@
   .logo img { width: 123px; }
   .header nav a:not(.contact) { display: none; }
   .intro { grid-template-columns: 1fr; gap: 18px; padding-block: 22px 20px; }
-  .introText { padding-left: 13px; }
   .introText p { margin-top: 8px; font-size: .75rem; }
   .catalog h1 { font-size: clamp(1.82rem, 7.2vw, 2.4rem); text-wrap: initial; }
   .search input { min-height: 44px; padding-left: 39px; font-size: 16px; }
