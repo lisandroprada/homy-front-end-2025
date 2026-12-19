@@ -14,13 +14,14 @@ export type Filters = {
   location: string;
   search: string;
   bedrooms: number;
+  bathrooms: number;
   currency: string;
   price: number;
   order: PriceOrder;
   sold: boolean;
 };
 
-export const defaultFilters: Filters = {operation: 'all', type: '', location: '', search: '', bedrooms: 0, currency: '', price: 0, order: '', sold: false};
+export const defaultFilters: Filters = {operation: 'all', type: '', location: '', search: '', bedrooms: 0, bathrooms: 0, currency: '', price: 0, order: '', sold: false};
 
 export function normalize(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -53,6 +54,7 @@ export function parseFilters(params: URLSearchParams, hash = ''): Filters {
   filters.location = (params.get('locality') || '').slice(0, 120);
   filters.search = (params.get('q') || '').slice(0, 120);
   filters.bedrooms = Math.min(99, nonNegative(params.get('bedrooms')));
+  filters.bathrooms = Math.min(99, nonNegative(params.get('bathrooms')));
   filters.currency = (params.get('currency') || '').toUpperCase().slice(0, 3);
   filters.price = nonNegative(params.get('price'));
   const order = params.get('sort');
@@ -65,7 +67,7 @@ export function parseFilters(params: URLSearchParams, hash = ''): Filters {
       else if (token === 'venta') filters.operation = 'sale';
       else if (/^d[1-9]$/.test(token)) filters.bedrooms = Number(token.slice(1));
       else if (/^p\d+$/.test(token)) filters.price = nonNegative(token.slice(1));
-      else if (token === 'depto') filters.type = 'DEPARTAMENTO';
+      else if (token === 'depto' || token === 'deptos') filters.type = 'DEPARTAMENTO';
       else if (types[token.toUpperCase()]) filters.type = token.toUpperCase();
       else if (token !== 'mapa' && /^[a-z][a-z0-9-]*$/.test(token)) filters.location = `zone:${token}`;
     }
@@ -75,10 +77,10 @@ export function parseFilters(params: URLSearchParams, hash = ''): Filters {
 
 export function writeFilters(url: URL, filters: Filters) {
   const params = url.searchParams;
-  for (const key of ['publishForSale', 'publishForRent', 'operation', 'type', 'locality', 'q', 'bedrooms', 'currency', 'price', 'sort', 'availability']) params.delete(key);
+  for (const key of ['publishForSale', 'publishForRent', 'operation', 'type', 'locality', 'q', 'bedrooms', 'bathrooms', 'currency', 'price', 'sort', 'availability']) params.delete(key);
   if (filters.operation === 'sale') params.set('publishForSale', 'true');
   if (filters.operation === 'rent') params.set('publishForRent', 'true');
-  for (const [key, value] of Object.entries({type: filters.type, locality: filters.location, q: filters.search, bedrooms: filters.bedrooms, currency: filters.currency, price: filters.price, sort: filters.order, availability: filters.sold ? 'sold' : ''})) {
+  for (const [key, value] of Object.entries({type: filters.type, locality: filters.location, q: filters.search, bedrooms: filters.bedrooms, bathrooms: filters.bathrooms, currency: filters.currency, price: filters.price, sort: filters.order, availability: filters.sold ? 'sold' : ''})) {
     if (value) params.set(key, String(value));
   }
   url.hash = '';
@@ -103,6 +105,7 @@ export function matches(property: CatalogProperty, filters: Filters, currency: s
   if (filters.type && (filters.type === 'LOCAL' || filters.type === 'LOCAL_COMERCIAL' ? !['LOCAL', 'LOCAL_COMERCIAL'].includes(property.type) : property.type !== filters.type)) return false;
   if (filters.location && !locationMatches(property, filters.location)) return false;
   if (filters.bedrooms && (property.bedrooms ?? 0) < filters.bedrooms) return false;
+  if (filters.bathrooms && (property.bathrooms ?? 0) < filters.bathrooms) return false;
   const search = normalize(filters.search);
   if (search && !normalize(`${property.title} ${property.address} ${property.barrio ?? ''} ${property.locality?.name ?? ''}`).includes(search)) return false;
   if (filters.operation !== 'all' && (filters.price || filters.currency)) {

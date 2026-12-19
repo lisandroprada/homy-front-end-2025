@@ -36,8 +36,11 @@ function propertyFacts(property: CatalogProperty) {
 }
 
 function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty; priority: boolean; whatsapp: string}) {
-  const place = [property.barrio, property.locality?.name].filter(Boolean);
   const address = normalize(property.title) === normalize(property.address) ? '' : property.address;
+  const place = [...new Map([...address.split(','), property.barrio, property.locality?.name]
+    .filter((value): value is string => Boolean(value?.trim()))
+    .map(value => [normalize(value), value.trim()])).values()].join(', ');
+  const facts = propertyFacts(property);
   const label = property.sold ? 'Vendida' : property.sale && property.rent ? 'Alquiler y venta' : property.rent ? 'Alquiler' : 'Venta';
   const image = property.cover;
   return (
@@ -49,8 +52,8 @@ function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty
         </div>
         <div className={styles.cardBody}>
           <h2>{property.title}</h2>
-          <p className={styles.location}>{[address, ...new Set(place)].filter(Boolean).join(', ') || typeName(property.type)}</p>
-          {propertyFacts(property) && <p className={styles.facts}>{propertyFacts(property)}</p>}
+          <p className={styles.location}>{place || typeName(property.type)}</p>
+          {facts && <p className={styles.facts}>{facts}</p>}
           {property.sold ? <p className={styles.location}>Ya no está disponible</p> : (
             <div className={styles.prices}>
               {property.rent && <p><strong>{property.rentPrice ? formatMoney(property.rentPrice.amount, property.rentPrice.currency) : 'Consultar alquiler'}</strong>{property.rentPrice && <small> por mes</small>}</p>}
@@ -72,7 +75,9 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
   const filterDialog = useRef<HTMLDialogElement>(null);
   const mapDialog = useRef<HTMLDialogElement>(null);
   const currencies = useMemo(() => [...new Set(properties?.map(property => priceFor(property, filters.operation)?.currency).filter((value): value is string => Boolean(value)))].sort(), [properties, filters.operation]);
-  const currency = filters.currency || (currencies.length === 1 ? currencies[0] : '');
+  const conventionalCurrency = filters.operation === 'rent' ? 'ARS' : 'USD';
+  const detectedCurrency = filters.price ? (currencies.includes(conventionalCurrency) ? conventionalCurrency : currencies[0]) : '';
+  const currency = filters.currency || (currencies.length === 1 ? currencies[0] : detectedCurrency);
   const types = useMemo(() => [...new Set(properties?.map(property => property.type))].sort((a, b) => typeName(a).localeCompare(typeName(b), 'es')), [properties]);
   const locations = useMemo(() => {
     const options = new Map<string, string>();
@@ -200,7 +205,8 @@ export default function PropertyCatalog({properties, initialFilters}: {propertie
           <label>Tipo de propiedad<select value={filters.type} onChange={event => update({...filters, type: event.target.value})}><option value=''>Todos</option>{types.map(type => <option key={type} value={type}>{typeName(type)}</option>)}{filters.type && !types.includes(filters.type) && <option value={filters.type}>{typeName(filters.type)}</option>}</select></label>
           <label>Localidad o barrio<select value={selectedLocation} onChange={event => update({...filters, location: event.target.value})}><option value=''>Todas</option>{locations.map(([value, label]) => <option key={value} value={value}>{label}</option>)}{selectedLocation && !locations.some(([value]) => value === selectedLocation) && <option value={selectedLocation}>{selectedLocation.replace(/^zone:/, '').replaceAll('-', ' ')}</option>}</select></label>
           <label>Dormitorios<select value={filters.bedrooms} onChange={event => update({...filters, bedrooms: Number(event.target.value)})}><option value={0}>Cualquiera</option>{[...new Set([1, 2, 3, 4, ...(filters.bedrooms > 4 ? [filters.bedrooms] : [])])].map(value => <option key={value} value={value}>{value} o más</option>)}</select></label>
-          {filters.operation !== 'all' && !filters.sold && currencies.length > 1 && <label>Moneda<select value={filters.currency} onChange={event => update({...filters, currency: event.target.value, price: 0, order: ''})}><option value=''>Todas</option>{currencies.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
+          <label>Baños<select value={filters.bathrooms} onChange={event => update({...filters, bathrooms: Number(event.target.value)})}><option value={0}>Cualquiera</option>{[...new Set([1, 2, 3, 4, ...(filters.bathrooms > 4 ? [filters.bathrooms] : [])])].map(value => <option key={value} value={value}>{value} o más</option>)}</select></label>
+          {filters.operation !== 'all' && !filters.sold && currencies.length > 1 && <label>Moneda<select value={currency} onChange={event => update({...filters, currency: event.target.value, price: 0, order: ''})}><option value=''>Todas</option>{currencies.map(value => <option key={value} value={value}>{value}</option>)}</select></label>}
           {priceEnabled && <><label>Precio máximo en {currency}<input type='number' inputMode='numeric' min={1} value={filters.price || ''} placeholder='Sin máximo' onChange={event => update({...filters, price: Math.max(0, Math.trunc(Number(event.target.value) || 0))})} /></label><label>Orden<select value={filters.order} onChange={event => update({...filters, order: event.target.value as Filters['order']})}><option value=''>Más recientes</option><option value='low'>Menor precio</option><option value='high'>Mayor precio</option></select></label></>}
           {!priceEnabled && !filters.sold && <p>Elegí una operación y una moneda para filtrar por precio.</p>}
         </div>

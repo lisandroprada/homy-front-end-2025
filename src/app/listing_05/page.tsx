@@ -2,6 +2,8 @@ import PropertyCatalog from '@/components/catalog/PropertyCatalog';
 import {getCatalog} from '@/components/catalog/catalog-data';
 import {parseFilters} from '@/components/catalog/catalog-filters';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   title: 'Alquiler y venta de propiedades en Rawson',
   description: 'Casas, departamentos, lotes y terrenos en alquiler y venta en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn. Filtrá por tipo, zona y precio.',
