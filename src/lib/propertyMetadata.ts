@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { htmlToText } from '@/lib/markdown';
+import { htmlToText, propertyAvailability, propertyLocation, typeLabel } from '@/lib/markdown';
 import { filterPropertyImageVisibility } from '@/utils/property-image-visibility';
 
 // cache() deduplicates calls within the same request — generateMetadata and Page
@@ -33,7 +33,7 @@ function descriptionOf(property: any): string {
 }
 
 /** Absolute image URLs, cover first. The API returns them under `imgCover` / `img[]`. */
-function imagesOf(property: any): string[] {
+export function imagesOf(property: any): string[] {
   property = filterPropertyImageVisibility(property);
   const urls = [property.imgCover?.thumbWeb, ...(Array.isArray(property.img) ? property.img.map((i: any) => i?.thumbWeb || i?.imgSlider) : [])]
     .filter((u): u is string => typeof u === 'string' && u.length > 0);
@@ -53,8 +53,9 @@ export function serializeJsonLd(data: unknown): string {
 export function buildJsonLd(property: any, paramsId: string) {
   const images = imagesOf(property);
   const specs = property.specs ?? {};
-  const sale = property.status !== 'VENDIDO' && property.publishForSale ? property.valueForSale : null;
-  const rent = property.status !== 'VENDIDO' && property.publishForRent ? property.valueForRent : null;
+  const {canOffer} = propertyAvailability(property);
+  const sale = canOffer && property.publishForSale ? property.valueForSale : null;
+  const rent = canOffer && property.publishForRent ? property.valueForRent : null;
   const offers = [
     sale?.amount > 0 && { '@type': 'Offer', businessFunction: 'http://purl.org/goodrelations/v1#Sell', price: sale.amount, priceCurrency: sale.currency },
     rent?.amount > 0 && { '@type': 'Offer', businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut', price: rent.amount, priceCurrency: rent.currency },
@@ -62,7 +63,7 @@ export function buildJsonLd(property: any, paramsId: string) {
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'Residence',
+    '@type': ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'TRIPLEX', 'PH', 'LOFT', 'ESTUDIO'].includes(property.type?.toUpperCase()) ? 'Residence' : 'Place',
     name: titleOf(property, paramsId),
     description: descriptionOf(property) || undefined,
     image: images.length ? images : undefined,
@@ -76,7 +77,7 @@ export function buildJsonLd(property: any, paramsId: string) {
     },
     geo: property.lat && property.lng ? { '@type': 'GeoCoordinates', latitude: property.lat, longitude: property.lng } : undefined,
     numberOfRooms: specs.rooms > 0 ? specs.rooms : undefined,
-    floorSize: specs.totalSquareMeters > 0 ? { '@type': 'QuantitativeValue', value: specs.totalSquareMeters, unitCode: 'MTK' } : undefined,
+    floorSize: specs.coveredSquareMeters > 0 ? { '@type': 'QuantitativeValue', value: specs.coveredSquareMeters, unitCode: 'MTK' } : undefined,
     offers: offers.length ? offers : undefined,
   };
 }
@@ -84,7 +85,8 @@ export function buildJsonLd(property: any, paramsId: string) {
 export function buildMetadata(property: any, paramsId: string) {
   const title = `${property.status === 'VENDIDO' ? 'Vendido · ' : ''}${titleOf(property, paramsId)}`;
   const text = descriptionOf(property);
-  const description = text ? text.replace(/\s+/g, ' ').slice(0, 160) : 'Propiedad en iPropietas';
+  const summary = [typeLabel(property.type), propertyLocation(property), propertyAvailability(property).label].filter(Boolean).join(' · ');
+  const description = [summary, text].filter(Boolean).join('. ').replace(/\s+/g, ' ').slice(0, 160);
   const image = imagesOf(property)[0] || '/og/preview.webp';
   const siteUrl = SITE();
 

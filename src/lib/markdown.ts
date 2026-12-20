@@ -69,6 +69,22 @@ export function typeLabel(type?: string): string {
   return TYPE_LABELS[type] ?? type.charAt(0) + type.slice(1).toLowerCase();
 }
 
+export function propertyAvailability(property: {status?: string; available?: boolean}) {
+  switch (property.status) {
+    case 'VENDIDO': return {label: 'Vendida', canOffer: false};
+    case 'ALQUILADO': return {label: 'Alquilada', canOffer: false};
+    case 'RESERVADO': return {label: 'Reservada', canOffer: false};
+  }
+  if (property.available === false) return {label: 'No disponible', canOffer: false};
+  return {label: property.status === 'DISPONIBLE' || property.available === true ? 'Disponible' : undefined, canOffer: true};
+}
+
+export function propertyLocation(property: {address?: string; barrio?: string; locality?: {name?: string}; province?: {name?: string}}) {
+  const parts = [property.address, property.barrio, property.locality?.name, property.province?.name]
+    .flatMap(part => part?.split(',').map(value => value.trim()).filter(Boolean) ?? []);
+  return [...new Map(parts.map(part => [part.toLocaleLowerCase('es-AR'), part])).values()].join(', ');
+}
+
 export function propertyUrl(id: string): string {
   return `${SITE_URL}/listing_details_05/${id}`;
 }

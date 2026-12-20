@@ -3,6 +3,8 @@ import {
   formatMoney,
   htmlToText,
   markdownResponse,
+  propertyAvailability,
+  propertyLocation,
   propertyUrl,
   typeLabel,
 } from '@/lib/markdown';
@@ -19,9 +21,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return markdownResponse('# Propiedad no encontrada\n\nEsta propiedad no existe o ya no está disponible.\n', canonical, 404);
   }
 
-  const where = [p.address, p.locality?.name, p.province?.name].filter(Boolean).join(', ');
-  const sale = p.publishForSale ? formatMoney(p.valueForSale) : null;
-  const rent = p.publishForRent ? formatMoney(p.valueForRent) : null;
+  const where = propertyLocation(p);
+  const {label, canOffer} = propertyAvailability(p);
+  const sale = canOffer && p.publishForSale ? formatMoney(p.valueForSale) || 'Consultar precio de venta' : null;
+  const rent = canOffer && p.publishForRent ? formatMoney(p.valueForRent) : null;
   const s = p.specs ?? {};
   const specs = [
     s.rooms ? `Ambientes: ${s.rooms}` : null,
@@ -40,11 +43,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     `# ${p.title || `${typeLabel(p.type)} en ${p.locality?.name ?? 'Argentina'}`}`,
     '',
     `- Tipo: ${typeLabel(p.type)}`,
-    p.status === 'VENDIDO' ? '- Estado: VENDIDO · Operación concretada' : null,
+    label ? `- Estado: ${label}` : null,
     `- Ubicación: ${where || 'No informada'}`,
     sale ? `- Venta: ${sale}` : null,
-    rent ? `- Alquiler: ${rent}` : null,
-    !sale && !rent && p.status !== 'VENDIDO' ? '- Precio: consultar' : null,
+    canOffer && p.publishForRent ? `- Alquiler: ${rent ? `${rent} por mes` : 'Consultar alquiler'}` : null,
     ...specs.map((x) => `- ${x}`),
     p.lat && p.lng ? `- Coordenadas: ${p.lat}, ${p.lng}` : null,
     `- Ficha: ${propertyUrl(id)}`,
@@ -55,8 +57,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     cover ? `![Foto de portada](${cover})\n` : null,
     '## Contacto',
     '',
-    p.status === 'VENDIDO'
-      ? `Para buscar una propiedad similar, usá el [formulario de la ficha de referencia](${propertyUrl(id)}).`
+    !canOffer
+      ? 'Consultá otras [propiedades disponibles](/listing_05).'
       : `Para consultar por esta propiedad usá el [formulario de contacto](${propertyUrl(id).replace(/\/listing_details_05\/.*/, '/contact')}).`,
     '',
   ];
