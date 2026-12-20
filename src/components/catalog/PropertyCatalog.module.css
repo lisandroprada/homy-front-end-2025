@@ -29,7 +29,7 @@
 .header { border-bottom: 1px solid var(--line); background: #fff; }
 .skipLink { position: fixed; z-index: 20; top: 12px; left: 12px; transform: translateY(calc(-100% - 16px)); padding: 10px 14px; background: #fff; border: 1px solid var(--brand); color: var(--brand); font-weight: 760; }
 .skipLink:focus { transform: none; }
-.headerInner, .intro, .main, .footerInner, .pageIntro, .pageContent { width: min(100% - 64px, 1216px); margin-inline: auto; }
+.headerInner, .intro, .main, .footerInner, .pageIntro, .pageContent, .featuredProject { width: min(100% - 64px, 1216px); margin-inline: auto; }
 .headerInner { min-height: 87px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .logo { display: flex; align-items: center; padding-block: 10px; }
 .logo img { width: 145px; height: auto; }
@@ -58,6 +58,16 @@
 .search input::placeholder { color: var(--muted); }
 .searchIcon { position: absolute; left: 16px; top: 17px; width: 13px; height: 13px; border: 1.5px solid var(--brand); border-radius: 50%; pointer-events: none; }
 .searchIcon::after { content: ""; position: absolute; width: 6px; height: 1.5px; background: var(--brand); top: 9px; left: 9px; transform: rotate(45deg); transform-origin: left; }
+
+.featuredProject { margin-block: 18px 8px; }
+.catalog .featuredProjectLink { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; grid-template-areas: 'photo copy action'; align-items: center; gap: 22px; padding-right: 22px; background: var(--paper); border: 1px solid var(--line); text-decoration: none; }
+.catalog .featuredProjectLink:hover { border-color: var(--brand); }
+.featuredProjectImage { grid-area: photo; align-self: stretch; display: block; width: 100%; height: 100%; max-height: 104px; object-fit: cover; object-position: center 52%; }
+.featuredProjectCopy { grid-area: copy; padding-block: 10px; }
+.featuredProjectCopy h2 { color: var(--brand); font-size: 1.25rem; line-height: 1.2; letter-spacing: -.02em; }
+.catalog .featuredProjectCopy p { margin-top: 4px; color: var(--muted); }
+.featuredProjectAction { grid-area: action; color: var(--brand); font-weight: 750; }
+.featuredProjectLink:hover .featuredProjectAction { text-decoration: underline; text-underline-offset: 3px; }
 
 .main { padding-bottom: 48px; }
 .toolbar { background: #fff; }
@@ -218,14 +228,14 @@
 .clusterPin span { display: grid; place-items: center; width: 100%; height: 100%; }
 
 @media (max-width: 959px) {
-  .headerInner, .intro, .main, .footerInner, .institutionalInner, .pageIntro, .pageContent { width: calc(100% - 40px); }
+  .headerInner, .intro, .main, .footerInner, .institutionalInner, .pageIntro, .pageContent, .featuredProject { width: calc(100% - 40px); }
   .intro { grid-template-columns: minmax(0, 1fr) minmax(235px, .65fr); }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .homeGrid .card[data-featured='true'] .cover { aspect-ratio: 16 / 9; }
 }
 
 @media (max-width: 649px) {
-  .headerInner, .intro, .main, .footerInner, .institutionalInner, .pageIntro, .pageContent { width: calc(100% - 32px); }
+  .headerInner, .intro, .main, .footerInner, .institutionalInner, .pageIntro, .pageContent, .featuredProject { width: calc(100% - 32px); }
   .headerInner { min-height: 67px; }
   .logo img { width: 123px; }
   .headerActions { gap: 8px; }
@@ -241,6 +251,13 @@
   .catalog h1 { font-size: clamp(1.82rem, 7.2vw, 2.4rem); text-wrap: initial; }
   .search input { min-height: 44px; padding-left: 39px; font-size: 16px; }
   .searchIcon { left: 14px; top: 15px; }
+  .featuredProject { margin-block: 12px 4px; }
+  .catalog .featuredProjectLink { grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: 'photo copy' 'photo action'; gap: 4px 12px; padding-right: 12px; }
+  .featuredProjectImage { max-height: none; }
+  .featuredProjectCopy { padding-block: 9px 0; }
+  .featuredProjectCopy h2 { font-size: 1rem; }
+  .catalog .featuredProjectCopy p { margin-top: 3px; font-size: .75rem; line-height: 1.35; }
+  .featuredProjectAction { padding-bottom: 9px; font-size: .75rem; }
   .toolbarTop { flex-wrap: wrap; gap: 0 6px; }
   .operations { gap: 13px; }
   .operations button { padding-block: 11px; min-height: 51px; font-size: .75rem; }

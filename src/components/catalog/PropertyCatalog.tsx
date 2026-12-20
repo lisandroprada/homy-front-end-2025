@@ -132,6 +132,19 @@ export default function PropertyCatalog({properties, initialFilters, view, child
             </label>
           </div>
         </section>
+        {home && !showMap && (
+          <aside className={styles.featuredProject} aria-labelledby='barrancas-title'>
+            <a className={styles.featuredProjectLink} href='https://barrancas.ipropietas.com.ar/'>
+              <Image className={styles.featuredProjectImage} src='/brand/propietas/barrancas-blancas.webp'
+                alt='Costa de Barrancas Blancas al atardecer' width={480} height={360} unoptimized loading='lazy' fetchPriority='low' />
+              <div className={styles.featuredProjectCopy}>
+                <h2 id='barrancas-title'>Barrancas Blancas</h2>
+                <p>Lotes frente al mar en Rawson, cerca de Playa Magagna.</p>
+              </div>
+              <span className={styles.featuredProjectAction}>Ver el loteo <span aria-hidden='true'>→</span></span>
+            </a>
+          </aside>
+        )}
         <Suspense fallback={<div className={`${styles.main} ${styles.catalogLoading}`}><p role='status'>Cargando propiedades…</p></div>}>
           <CatalogResults inventory={properties} view={view} showMap={showMap} filters={filters} update={update}
             limit={limit} showMore={() => setLimit(limit + PAGE_SIZE)} whatsapp={whatsapp} />
