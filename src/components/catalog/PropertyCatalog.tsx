@@ -57,7 +57,7 @@ function PropertyCard({property, priority, featured, onCalculate}: {property: Ca
       <Link href={property.href} className={styles.cardLink} prefetch={false}>
         <div className={styles.cover}>
           {image && <Image loader={optimizedCover} src={image} alt={`Foto de ${property.title}`} fill quality={65}
-            sizes={featured ? '(min-width: 1280px) 510px, (min-width: 960px) 41vw, (min-width: 650px) 47vw, 92vw' : '(min-width: 1280px) 390px, (min-width: 960px) 31vw, (min-width: 650px) 47vw, 92vw'}
+            sizes={featured ? '(min-width: 1280px) 510px, (min-width: 960px) 41vw, (min-width: 650px) 47vw, calc(100vw - 34px)' : '(min-width: 1280px) 390px, (min-width: 960px) 31vw, (min-width: 650px) 47vw, 92vw'}
             preload={priority} fetchPriority={priority ? 'high' : 'low'} />}
           <span className={styles.badge} data-closed={Boolean(property.closed)}>{label}</span>
         </div>
@@ -135,8 +135,11 @@ export default function PropertyCatalog({properties, initialFilters, view, child
         {home && !showMap && (
           <aside className={styles.featuredProject} aria-labelledby='barrancas-title'>
             <a className={styles.featuredProjectLink} href='https://barrancas.ipropietas.com.ar/'>
-              <Image className={styles.featuredProjectImage} src='/brand/propietas/barrancas-blancas.webp'
-                alt='Costa de Barrancas Blancas al atardecer' width={480} height={360} unoptimized loading='lazy' fetchPriority='low' />
+              <picture className={styles.featuredProjectPicture}>
+                <source media='(max-width: 649px)' srcSet='/brand/propietas/barrancas-blancas-mobile.webp' />
+                <Image className={styles.featuredProjectImage} src='/brand/propietas/barrancas-blancas.webp'
+                  alt='Costa de Barrancas Blancas al atardecer' fill unoptimized loading='lazy' fetchPriority='low' />
+              </picture>
               <div className={styles.featuredProjectCopy}>
                 <h2 id='barrancas-title'>Barrancas Blancas</h2>
                 <p>Lotes frente al mar en Rawson, cerca de Playa Magagna.</p>

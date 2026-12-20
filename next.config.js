@@ -32,7 +32,7 @@ const nextConfig = {
     formats: ['image/webp'], // Removí AVIF para reducir variantes
 
     // ✅ OPTIMIZACIÓN 1: Reduce tamaños de dispositivo
-    deviceSizes: [384, 480, 640, 768, 1024, 1280, 1536],
+    deviceSizes: [384, 480, 640, 672, 768, 1024, 1280, 1536],
     qualities: [65, 75],
     imageSizes: [16, 32, 48, 64, 96, 128], // Removí tamaños grandes
 
