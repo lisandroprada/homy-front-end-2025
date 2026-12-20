@@ -174,7 +174,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
             </div>
           </div>
           <div className={styles.quickTypes} aria-label='Tipo de propiedad'>
-            {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-label={label} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{type === 'DEPARTAMENTO' ? 'Deptos.' : label}</button>)}
+            {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{label}</button>)}
           </div>
         </div>
         <div className={styles.resultBar}>
