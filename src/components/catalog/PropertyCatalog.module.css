@@ -59,14 +59,15 @@
 .searchIcon { position: absolute; left: 16px; top: 17px; width: 13px; height: 13px; border: 1.5px solid var(--brand); border-radius: 50%; pointer-events: none; }
 .searchIcon::after { content: ""; position: absolute; width: 6px; height: 1.5px; background: var(--brand); top: 9px; left: 9px; transform: rotate(45deg); transform-origin: left; }
 
-.featuredProject { margin-block: 18px 8px; }
-.catalog .featuredProjectLink { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; grid-template-areas: 'photo copy action'; align-items: center; gap: 22px; padding-right: 22px; background: var(--paper); border: 1px solid var(--line); text-decoration: none; }
-.catalog .featuredProjectLink:hover { border-color: var(--brand); }
+.featuredProject { --project-ocean: #2f679f; --project-night: #17324f; margin-block: 18px 8px; }
+.catalog .featuredProjectLink { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; grid-template-areas: 'photo copy action'; align-items: center; gap: 22px; padding-right: 22px; background: #f4f8fb; border: 1px solid var(--line); text-decoration: none; }
+.catalog .featuredProjectLink:hover { border-color: var(--project-ocean); }
 .featuredProjectImage { grid-area: photo; align-self: stretch; display: block; width: 100%; height: 100%; max-height: 104px; object-fit: cover; object-position: center 52%; }
 .featuredProjectCopy { grid-area: copy; padding-block: 10px; }
-.featuredProjectCopy h2 { color: var(--brand); font-size: 1.25rem; line-height: 1.2; letter-spacing: -.02em; }
-.catalog .featuredProjectCopy p { margin-top: 4px; color: var(--muted); }
-.featuredProjectAction { grid-area: action; color: var(--brand); font-weight: 750; }
+.featuredProjectCopy h2 { color: var(--project-night); font-size: 1.25rem; line-height: 1.2; letter-spacing: -.02em; }
+.catalog .featuredProjectCopy p { margin-top: 4px; color: #333; }
+.featuredProjectAction { grid-area: action; display: inline-flex; gap: 6px; align-items: center; color: var(--project-ocean); font-weight: 750; }
+.featuredProjectAction span { display: inline-grid; width: 1.35rem; height: 1.35rem; place-items: center; border-radius: 50%; background: #f4e916; color: var(--project-night); }
 .featuredProjectLink:hover .featuredProjectAction { text-decoration: underline; text-underline-offset: 3px; }
 
 .main { padding-bottom: 48px; }
