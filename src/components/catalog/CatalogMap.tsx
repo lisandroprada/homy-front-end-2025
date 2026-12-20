@@ -1,12 +1,15 @@
 'use client';
 
 import {useEffect, useMemo, useRef, useState} from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import L, {type Map as LeafletMap, type Marker, type MarkerClusterGroup} from 'leaflet';
+import L, {type LatLngBounds, type Map as LeafletMap, type Marker, type MarkerClusterGroup} from 'leaflet';
 import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
+import {formatMoney} from '@/utils/rent-calculator';
 import type {CatalogProperty} from './catalog-data';
+import {optimizedCover} from './catalog-images';
 import styles from './PropertyCatalog.module.css';
 
 const INITIAL_CENTER: L.LatLngTuple = [-43.30, -65.10];
@@ -22,6 +25,8 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
   const currentMap = useRef<LeafletMap | null>(null);
   const clusters = useRef<MarkerClusterGroup | null>(null);
   const markers = useRef(new Map<string, Marker>());
+  const didFrame = useRef(false);
+  const [bounds, setBounds] = useState<LatLngBounds>();
   const [active, setActive] = useState<string>();
 
   const located = useMemo(() => properties.filter((item): item is CatalogProperty & {lat: number; lng: number} => (
@@ -63,6 +68,17 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
     }).addTo(view);
     currentMap.current = view;
     clusters.current = group;
+    const updateBounds = () => {
+      const visibleBounds = view.getBounds();
+      setBounds(previous => previous?.equals(visibleBounds) ? previous : visibleBounds);
+      setActive(id => {
+        const pin = id ? markers.current.get(id) : undefined;
+        return pin && visibleBounds.contains(pin.getLatLng()) ? id : undefined;
+      });
+    };
+    view.on('moveend resize', updateBounds);
+    view.on('click', () => setActive(undefined));
+    updateBounds();
     const resize = new ResizeObserver(() => view.invalidateSize({pan: false}));
     resize.observe(canvas.current);
     return () => {
@@ -70,6 +86,7 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
       view.remove();
       currentMap.current = null;
       clusters.current = null;
+      didFrame.current = false;
     };
   }, []);
 
@@ -91,37 +108,58 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
     });
     markers.current = new Map(entries);
     group.addLayers(entries.map(([, pin]) => pin));
-    frameProperties(view, group);
+    setActive(id => id && markers.current.has(id) ? id : undefined);
+    if (!didFrame.current && entries.length > 0) {
+      didFrame.current = true;
+      frameProperties(view, group);
+    }
   }, [located]);
 
   function highlight(id: string) {
     setActive(id);
     const pin = markers.current.get(id);
-    if (pin) clusters.current?.zoomToShowLayer(pin, () => pin.openTooltip());
+    if (pin) clusters.current?.zoomToShowLayer(pin, () => {});
   }
 
-  const selected = located.find(item => item.id === active);
+  const visible = bounds ? located.filter(item => bounds.contains([item.lat, item.lng])) : [];
+  const selected = visible.find(item => item.id === active);
   const missing = properties.length - located.length;
   return (
     <div className={styles.mapLayout}>
       <section className={styles.mapFrame} aria-label='Ubicación de las propiedades filtradas'>
         <div ref={canvas} className={styles.mapCanvas} />
         <button type='button' className={styles.mapReset} onClick={() => {
+          setActive(undefined);
           if (currentMap.current && clusters.current) frameProperties(currentMap.current, clusters.current);
         }}>Ver todos los puntos</button>
         {selected && (
-          <div className={styles.mapSelection} aria-live='polite'>
-            <strong>{selected.title}</strong>
-            <Link href={selected.href} prefetch={false}>{selected.micrositeHref ? 'Ver micrositio' : 'Ver ficha'} <span aria-hidden='true'>→</span></Link>
+          <div className={styles.mapSelection}>
+            {selected.cover && (
+              <Image className={styles.mapSelectionPhoto} loader={optimizedCover} src={selected.cover} alt='' width={72} height={72} quality={65} />
+            )}
+            <div className={styles.mapSelectionBody}>
+              <div aria-live='polite'>
+                <strong>{selected.title}</strong>
+                {selected.closed ? <p>{selected.closed}</p> : (
+                  <>
+                    {selected.rent && <p>{selected.rentPrice ? `${formatMoney(selected.rentPrice.amount, selected.rentPrice.currency)} por mes` : 'Consultar alquiler'}</p>}
+                    {selected.sale && <p>{selected.salePrice ? `${selected.saleFrom ? 'Desde ' : ''}${formatMoney(selected.salePrice.amount, selected.salePrice.currency)}` : 'Consultar valor de venta'}</p>}
+                  </>
+                )}
+              </div>
+              <Link href={selected.href} prefetch={false}>{selected.micrositeHref ? 'Ver micrositio' : 'Ver ficha'} <span aria-hidden='true'>{selected.micrositeHref ? '↗' : '→'}</span></Link>
+            </div>
+            <button type='button' className={styles.mapSelectionClose} aria-label='Cerrar tarjeta de la propiedad' onClick={() => setActive(undefined)}>×</button>
           </div>
         )}
       </section>
       <aside className={styles.mapInfo} aria-label='Resultados del mapa'>
-        <p className={styles.mapCount}>{located.length === 1 ? '1 propiedad en el mapa' : `${located.length} propiedades en el mapa`}</p>
+        <p className={styles.mapCount} role='status'>{visible.length === 1 ? '1 propiedad en el área visible' : `${visible.length} propiedades en el área visible`}</p>
         {missing > 0 && <p className={styles.mapNote}>{missing} sin ubicación en el mapa</p>}
         {located.length === 0 && <p className={styles.mapNote}>Ninguna propiedad con estos filtros tiene un punto en el mapa.</p>}
-        <ul className={styles.mapList} aria-label='Propiedades en el mapa'>
-          {located.map(item => (
+        {located.length > 0 && visible.length === 0 && <p className={styles.mapNote}>Mové el mapa, alejá el zoom o elegí Ver todos los puntos.</p>}
+        <ul className={styles.mapList} aria-label='Propiedades en el área visible'>
+          {visible.map(item => (
             <li key={item.id}>
               <button type='button' aria-pressed={selected?.id === item.id} onClick={() => highlight(item.id)}>
                 <strong>{item.title}</strong>

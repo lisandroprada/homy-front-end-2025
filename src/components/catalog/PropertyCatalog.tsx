@@ -1,13 +1,14 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Image, {type ImageLoaderProps} from 'next/image';
+import Image from 'next/image';
 import Link from 'next/link';
 import {Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {formatMoney} from '@/utils/rent-calculator';
 import {BrandFooter, BrandHeader} from './BrandChrome';
 import {usePropietasWhatsApp} from './BrandWhatsApp';
 import type {CatalogProperty} from './catalog-data';
+import {optimizedCover} from './catalog-images';
 import {catalogCurrencies, defaultFilters, filterCatalog, filterCurrency, normalize, parseFilters, typeName, writeFilters, type Filters, type Operation} from './catalog-filters';
 import styles from './PropertyCatalog.module.css';
 
@@ -23,12 +24,6 @@ function catalogLink(path: '/listing_05' | '/listing_14', filters: Filters) {
   const url = new URL(path, 'https://www.ipropietas.com.ar');
   writeFilters(url, filters);
   return url.pathname + url.search;
-}
-
-function optimizedCover({src, width, quality}: ImageLoaderProps) {
-  return src.startsWith('https://api.rentia.com.ar/uploads/')
-    ? `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${quality ?? 75}`
-    : src;
 }
 
 function countLabel(count: number) {

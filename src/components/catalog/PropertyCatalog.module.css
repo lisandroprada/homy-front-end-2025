@@ -222,8 +222,28 @@
 .mapList button:hover, .mapList button[aria-pressed='true'] { background: var(--soft); color: var(--brand); }
 .mapList button span { color: var(--muted); font-size: .7rem; }
 .catalog .mapReset { position: absolute; top: 12px; right: 12px; z-index: 2; background: #fff; color: var(--brand); border: 1px solid var(--line); padding: 7px 10px; font-weight: 750; }
-.mapSelection { position: absolute; z-index: 2; bottom: 22px; left: 12px; max-width: min(360px, calc(100% - 24px)); background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 9px 12px; display: grid; gap: 4px; }
-.mapSelection a { color: var(--brand); font-weight: 740; text-decoration: underline; text-underline-offset: 3px; }
+.mapSelection {
+  position: absolute;
+  z-index: 2;
+  bottom: 22px;
+  left: 12px;
+  width: min(350px, calc(100% - 24px));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 16px rgb(0 0 0 / .1);
+  padding: 10px 4px 10px 10px;
+}
+.mapSelectionPhoto { flex: none; width: 72px; height: 72px; object-fit: cover; background: var(--paper); }
+.mapSelectionBody { flex: 1; min-width: 0; font-size: .8125rem; line-height: 1.35; }
+.mapSelectionBody strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.catalog .mapSelectionBody p { color: var(--muted); margin-top: 3px; }
+.mapSelection a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: var(--brand); font-weight: 740; text-decoration: underline; text-underline-offset: 3px; }
+.mapSelectionClose { flex: none; width: 36px; height: 36px; border: 0; background: transparent; color: var(--brand); font-size: 1.25rem; line-height: 1; }
+.mapSelectionClose:hover { background: var(--soft); }
 .mapPin { border: 2px solid #fff; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .rentPin { background: #187eac; box-shadow: 0 0 0 1px #187eac; }
 .clusterPin { color: #fff; background: var(--brand); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--brand); font: 800 13px/1 "Propietas Montserrat", system-ui, sans-serif; }
@@ -287,7 +307,9 @@
   .mapInfo { height: auto; border: 0; border-top: 1px solid var(--line); }
   .mapList { max-height: 220px; }
   .catalog .mapReset { font-size: .68rem; }
-  .mapSelection { position: static; border-width: 1px 0 0; max-width: none; }
+  .mapSelection { position: static; width: 100%; border-width: 1px 0 0; box-shadow: none; }
+  .mapSelection a { min-height: 44px; }
+  .mapSelectionClose { width: 44px; height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
