@@ -122,8 +122,8 @@ export default function PropertyCatalog({properties, initialFilters, view, child
         <section className={styles.masthead} aria-labelledby='catalog-title'>
           <div className={styles.intro}>
             <div className={styles.introText}>
-              <h1 id='catalog-title'>{showMap ? 'Mapa de propiedades' : home ? 'Propiedades en Rawson y Playa Unión' : 'Propiedades en venta y alquiler'}</h1>
-              <p>{home && !showMap ? 'Compra, venta y alquiler en el Valle del Chubut' : 'Rawson, Playa Unión y el Valle del Chubut'}</p>
+              <h1 id='catalog-title'>{showMap ? 'Mapa de propiedades' : home ? 'Encontrá tu próxima propiedad' : 'Propiedades en venta y alquiler'}</h1>
+              <p>{home && !showMap ? 'Venta y alquiler en Rawson, Playa Unión y otras localidades de Chubut.' : 'Rawson, Playa Unión y el Valle del Chubut'}</p>
             </div>
             <label className={styles.search}>
               <span className={styles.visuallyHidden}>Buscar por dirección o nombre</span>
