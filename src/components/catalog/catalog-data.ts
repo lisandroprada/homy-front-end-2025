@@ -98,7 +98,8 @@ function toCatalogProperty(raw: PublicProperty): CatalogProperty {
   };
 }
 
-function micrositeUrl(value: string) {
+export function publicMicrositeUrl(value: unknown) {
+  if (typeof value !== 'string') return undefined;
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
@@ -113,7 +114,7 @@ export function mergeCatalog(web: CatalogProperty[], microsites: PublicMicrosite
   for (const item of microsites) {
     const microsite = item.microsite;
     if (!microsite || microsite.status === 'OCULTA') continue;
-    const href = micrositeUrl(microsite.url);
+    const href = publicMicrositeUrl(microsite.url);
     if (!href) continue;
     const webCard = byId.get(item._id);
     const closed = microsite.status === 'ALQUILADA' ? 'Alquilada' : !microsite.available || webCard?.closed ? 'Vendida' : undefined;

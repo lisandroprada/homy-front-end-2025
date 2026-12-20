@@ -91,11 +91,12 @@ function estimateTokens(text: string): number {
 }
 
 export function markdownResponse(body: string, canonicalPath: string, status = 200): Response {
+  const live = ['/', '/listing_05', '/listing_14'].includes(canonicalPath) || canonicalPath.startsWith('/listing_details_05/');
   return new Response(body, {
     status,
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
-      'Cache-Control': canonicalPath.startsWith('/listing_details_05/') ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=600',
+      'Cache-Control': live || status >= 500 ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=600',
       Vary: 'Accept',
       'x-markdown-tokens': String(estimateTokens(body)),
       // The /markdown/* paths are an implementation detail; keep them out of search indexes.

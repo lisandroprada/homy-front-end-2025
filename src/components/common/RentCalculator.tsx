@@ -1,6 +1,5 @@
 'use client';
-import {useEffect, useState} from 'react';
-import {createPortal} from 'react-dom';
+import {useEffect, useRef, useState} from 'react';
 import {
   RENT_ADJUSTMENT_MONTHS,
   RENT_CONTRACT_MONTHS,
@@ -20,21 +19,23 @@ interface RentCalculatorProps {
   title: string;
   whatsappNumber?: string;
   appearance?: 'propietas';
+  openOnMount?: boolean;
+  onDismiss?: () => void;
 }
 
-const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_NUMBER, appearance}: RentCalculatorProps) => {
+const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_NUMBER, appearance, openOnMount = false, onDismiss}: RentCalculatorProps) => {
   const brand = appearance === 'propietas' ? ` ${styles.propietas}` : '';
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openOnMount);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const modal = dialog.current;
+    if (!open || !modal) return;
+    if (!modal.open) modal.showModal();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
@@ -43,16 +44,18 @@ const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_
 
   return (
     <>
-      <button type='button' className={`${styles.trigger}${brand}`} onClick={() => setOpen(true)}>
+      {!openOnMount && <button type='button' className={`${styles.trigger}${brand}`} onClick={() => setOpen(true)}>
         {appearance !== 'propietas' && <i className='bi bi-calculator' aria-hidden='true' />} Calculadora de condiciones
-      </button>
-      {open &&
-        createPortal(
-          <div className={styles.overlay} onClick={() => setOpen(false)}>
-            <div className={`${styles.dialog}${brand}`} role='dialog' aria-modal='true' aria-label='Calculadora de condiciones de alquiler' onClick={(e) => e.stopPropagation()}>
+      </button>}
+      {open && (
+            <dialog ref={dialog} className={`${styles.dialog}${brand}`} aria-label='Calculadora de condiciones de alquiler' onClose={() => {setOpen(false); onDismiss?.();}} onClick={event => {
+              if (event.target !== event.currentTarget) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
+            }}>
               <div className={styles.header}>
                 <h2 className={styles.title}>Condiciones de alquiler</h2>
-                <button type='button' className={styles.close} onClick={() => setOpen(false)} aria-label='Cerrar'>
+                <button type='button' className={styles.close} onClick={() => dialog.current?.close()} aria-label='Cerrar'>
                   ×
                 </button>
               </div>
@@ -90,10 +93,8 @@ const RentCalculator = ({rentAmount, currency, title, whatsappNumber = WHATSAPP_
               <a className={styles.cta} href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waText)}`} target='_blank' rel='noopener noreferrer'>
                 Consultar por WhatsApp
               </a>
-            </div>
-          </div>,
-          document.body,
-        )}
+            </dialog>
+      )}
     </>
   );
 };

@@ -1,8 +1,10 @@
-import { SITE_URL, fetchPublic, markdownResponse, propertyLine } from '@/lib/markdown';
+import {SITE_URL, markdownResponse} from '@/lib/markdown';
+import {getCatalog} from '@/components/catalog/catalog-data';
+import {catalogPropertyLine} from '@/components/catalog/catalog-markdown';
 
 export async function GET() {
-  const data = await fetchPublic<{ items?: any[] }>('/property/public?page=0&pageSize=12');
-  const items = data?.items ?? [];
+  const catalog = await getCatalog();
+  const items = (catalog ?? []).filter(property => !property.closed).slice(0, 6);
 
   const body = [
     '# iPropietas',
@@ -14,11 +16,12 @@ export async function GET() {
     `- [Mapa de propiedades](${SITE_URL}/listing_14)`,
     `- [Blog](${SITE_URL}/blog_01)`,
     `- [Contacto](${SITE_URL}/contact)`,
+    `- [Nosotros](${SITE_URL}/about_us_03)`,
     `- [Preguntas frecuentes](${SITE_URL}/faq)`,
     `- [Mapa del sitio](${SITE_URL}/sitemap.xml)`,
     '',
     '## Propiedades destacadas',
-    items.length ? items.map(propertyLine).join('\n') : '_No hay propiedades publicadas en este momento._',
+    items.length ? items.map(catalogPropertyLine).join('\n') : '_El catálogo no tiene resultados disponibles en este momento._',
     '',
   ].join('\n');
 

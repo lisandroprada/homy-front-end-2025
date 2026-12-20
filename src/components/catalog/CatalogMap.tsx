@@ -30,12 +30,16 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
 
   useEffect(() => {
     if (!canvas.current) return;
+    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const view = L.map(canvas.current, {
       zoomControl: false,
       scrollWheelZoom: true,
       touchZoom: true,
       doubleClickZoom: true,
       dragging: true,
+      zoomAnimation: animate,
+      fadeAnimation: animate,
+      markerZoomAnimation: animate,
       maxZoom: 19,
     }).setView(INITIAL_CENTER, 11);
     L.control.zoom({zoomInTitle: 'Acercar mapa', zoomOutTitle: 'Alejar mapa'}).addTo(view);
@@ -44,6 +48,7 @@ export default function CatalogMap({properties}: {properties: CatalogProperty[]}
       attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(view);
     const group = L.markerClusterGroup({
+      animate,
       maxClusterRadius: 48,
       showCoverageOnHover: false,
       zoomToBoundsOnClick: true,

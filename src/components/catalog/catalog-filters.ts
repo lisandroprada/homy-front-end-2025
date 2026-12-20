@@ -90,6 +90,31 @@ export function priceFor(property: CatalogProperty, operation: Operation) {
   return operation === 'rent' ? property.rentPrice : operation === 'sale' ? property.salePrice : undefined;
 }
 
+export function catalogCurrencies(properties: CatalogProperty[], operation: Operation) {
+  return [...new Set(properties.map(property => priceFor(property, operation)?.currency).filter((value): value is string => Boolean(value)))].sort();
+}
+
+export function filterCurrency(filters: Filters, currencies: string[]) {
+  const preferred = filters.operation === 'rent' ? 'ARS' : 'USD';
+  if (filters.currency) return filters.currency;
+  if (currencies.length === 1) return currencies[0];
+  if (filters.price) return currencies.includes(preferred) ? preferred : currencies[0] ?? '';
+  return '';
+}
+
+export function filterCatalog(properties: CatalogProperty[], filters: Filters, currency: string) {
+  const filtered = properties.filter(property => matches(property, filters, currency));
+  if (!filters.order || !currency || filters.operation === 'all') return filtered;
+  const direction = filters.order === 'low' ? 1 : -1;
+  return filtered.sort((a, b) => {
+    const first = priceFor(a, filters.operation);
+    const second = priceFor(b, filters.operation);
+    if (first?.currency !== currency) return second?.currency === currency ? 1 : 0;
+    if (second?.currency !== currency) return -1;
+    return (first.amount - second.amount) * direction;
+  });
+}
+
 function locationMatches(property: CatalogProperty, value: string) {
   const place = normalize(value);
   if (place.startsWith('barrio:')) return normalize(property.barrio || '') === place.slice(7);

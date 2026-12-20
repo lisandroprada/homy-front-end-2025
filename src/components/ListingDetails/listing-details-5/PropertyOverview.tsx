@@ -47,11 +47,13 @@ interface PropertyOverviewProps {
 
 const PropertyOverview = ({property}: PropertyOverviewProps) => {
   const specs = property?.specs || {};
+  const covered = specs.coveredSquareMeters > 0;
+  const area = covered ? specs.coveredSquareMeters : specs.totalSquareMeters;
   return (
     <ul className='style-none d-flex flex-wrap align-items-center justify-content-between'>
       <li>
         <Image src={require('@/assets/images/icon/icon_62.svg')} alt='' className='lazy-img icon' style={{ height: 'auto' }} />
-        <span className='fs-20 text-white'>Sup. total: {specs.coveredSquareMeters || specs.totalSquareMeters || '-'} m²</span>
+        <span className='fs-20 text-white'>{covered ? 'Sup. cubierta' : 'Sup. total'}: {area > 0 ? `${area} m²` : '-'}</span>
       </li>
       <li>
         <Image src={require('@/assets/images/icon/icon_63.svg')} alt='' className='lazy-img icon' style={{ height: 'auto' }} />

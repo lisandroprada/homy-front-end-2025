@@ -16,8 +16,9 @@ export function BrandHeader({active, whatsapp}: {active?: Section; whatsapp?: st
   const links = navigation.map(item => <Link key={item.id} href={item.href} aria-current={item.id === active ? 'page' : undefined} prefetch={false}>{item.label}</Link>);
   return (
     <header className={styles.header}>
+      <a className={styles.skipLink} href='#main-content'>Ir al contenido</a>
       <div className={styles.headerInner}>
-        <Link href='/' className={styles.logo} aria-label='Propietas Inmobiliaria, inicio'><Image src='/brand/propietas/logo.svg' width={202} height={83} alt='Propietas Inmobiliaria' unoptimized /></Link>
+        <Link href='/' className={styles.logo} aria-label='Propietas Inmobiliaria, inicio'><Image src='/brand/propietas/logo.svg' width={202} height={83} alt='Propietas Inmobiliaria' unoptimized loading='eager' /></Link>
         <div className={styles.headerActions}>
           <nav className={styles.desktopNav} aria-label='Navegación principal'>{links}</nav>
           <details className={styles.mobileNav}>
@@ -47,7 +48,7 @@ export function BrandPage({active, title, description, children}: {active?: Sect
   return (
     <div className={styles.catalog}>
       <BrandHeader active={active} />
-      <main>
+      <main id='main-content' tabIndex={-1}>
         <section className={styles.masthead} aria-labelledby='page-title'>
           <div className={styles.pageIntro}>
             <h1 id='page-title'>{title}</h1>

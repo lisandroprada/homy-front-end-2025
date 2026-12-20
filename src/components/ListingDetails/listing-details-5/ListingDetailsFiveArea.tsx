@@ -85,14 +85,15 @@ const SPACE_ICONS = new Map([
 
 interface ListingDetailsFiveAreaProps {
   property: any;
+  compact?: boolean;
 }
 
-const ListingDetailsFiveArea = ({property}: ListingDetailsFiveAreaProps) => {
+const ListingDetailsFiveArea = ({property, compact}: ListingDetailsFiveAreaProps) => {
   const spaces = getPropertySpaces(property?.spaces, property?.specs);
   const amenities = (property?.amenities ?? []).map((name: string) => AMENITY_LABELS.get(name.toLowerCase()) ?? name);
   const entries = getPropertySpaceEntries(spaces, amenities);
   return (
-    <div className='listing-details-one theme-details-one mt-130 lg-mt-100 pb-150 xl-pb-120'>
+    <div className={`listing-details-one theme-details-one ${compact ? 'mt-2 pb-4' : 'mt-130 lg-mt-100 pb-150 xl-pb-120'}`}>
       {/* Línea 46: solo si es lote */}
       {property?.type === 'lote' && (
         <div className='container border-bottom border-2 pb-4 mb-4'>
@@ -152,8 +153,9 @@ const ListingDetailsFiveArea = ({property}: ListingDetailsFiveAreaProps) => {
                                 <span>Baños </span> <span className='fw-500 color-dark'>{property.specs.bathrooms ?? '-'}</span>
                               </li>
                               <li>
-                                <span>Superficie total </span> <span className='fw-500 color-dark'>{property.specs.coveredSquareMeters ? property.specs.coveredSquareMeters + ' m²' : (property.specs.totalSquareMeters ? property.specs.totalSquareMeters + ' m²' : '-')}</span>
+                                <span>Superficie total </span> <span className='fw-500 color-dark'>{property.specs.totalSquareMeters ? `${property.specs.totalSquareMeters} m²` : '-'}</span>
                               </li>
+                              {property.specs.coveredSquareMeters > 0 && <li><span>Superficie cubierta </span> <span className='fw-500 color-dark'>{property.specs.coveredSquareMeters} m²</span></li>}
                               <li>
                                 <span>Antigüedad </span> <span className='fw-500 color-dark'>{property.specs.age ? property.specs.age + ' años' : '-'}</span>
                               </li>

@@ -32,7 +32,8 @@ const nextConfig = {
     formats: ['image/webp'], // Removí AVIF para reducir variantes
 
     // ✅ OPTIMIZACIÓN 1: Reduce tamaños de dispositivo
-    deviceSizes: [640, 768, 1024, 1280, 1536], // Solo breakpoints comunes
+    deviceSizes: [384, 480, 640, 768, 1024, 1280, 1536],
+    qualities: [65, 75],
     imageSizes: [16, 32, 48, 64, 96, 128], // Removí tamaños grandes
 
     // ✅ OPTIMIZACIÓN 2: Configuración de calidad y cache
@@ -55,6 +56,7 @@ const nextConfig = {
     const beforeFiles = [
       { source: '/', has: wantsMarkdown, destination: '/markdown/home' },
       { source: '/listing_05', has: wantsMarkdown, destination: '/markdown/listing' },
+      { source: '/listing_14', has: wantsMarkdown, destination: '/markdown/listing?view=map' },
       { source: '/listing_details_05/:id', has: wantsMarkdown, destination: '/markdown/property/:id' },
       { source: '/blog_details/:id', has: wantsMarkdown, destination: '/markdown/post/:id' },
     ];

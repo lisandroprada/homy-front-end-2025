@@ -4,16 +4,16 @@ import dynamic from 'next/dynamic';
 import Image, {type ImageLoaderProps} from 'next/image';
 import Link from 'next/link';
 import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
-import RentCalculator from '@/components/common/RentCalculator';
 import {formatMoney} from '@/utils/rent-calculator';
 import {BrandFooter, BrandHeader} from './BrandChrome';
 import {usePropietasWhatsApp} from './BrandWhatsApp';
 import type {CatalogProperty} from './catalog-data';
-import {defaultFilters, matches, normalize, parseFilters, priceFor, typeName, writeFilters, type Filters, type Operation} from './catalog-filters';
+import {catalogCurrencies, defaultFilters, filterCatalog, filterCurrency, normalize, parseFilters, typeName, writeFilters, type Filters, type Operation} from './catalog-filters';
 import styles from './PropertyCatalog.module.css';
 
 const CatalogMap = dynamic(() => import('./CatalogMap'), {ssr: false, loading: () => <p className={styles.mapLoading} role='status'>Cargando mapa…</p>});
-const PAGE_SIZE = 12;
+const RentCalculator = dynamic(() => import('@/components/common/RentCalculator'), {ssr: false});
+const PAGE_SIZE = 9;
 const HOME_SIZE = 6;
 const operations: {value: Operation; label: string}[] = [{value: 'all', label: 'Todas'}, {value: 'rent', label: 'Alquiler'}, {value: 'sale', label: 'Venta'}];
 const numberFormat = new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2});
@@ -44,7 +44,7 @@ function propertyFacts(property: CatalogProperty) {
   ].filter(Boolean).join(' · ');
 }
 
-function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty; priority: boolean; whatsapp: string}) {
+function PropertyCard({property, priority, featured, onCalculate}: {property: CatalogProperty; priority: boolean; featured: boolean; onCalculate: (property: CatalogProperty) => void}) {
   const address = normalize(property.title) === normalize(property.address) ? '' : property.address;
   const place = [...new Map([...address.split(','), property.barrio, property.locality?.name]
     .filter((value): value is string => Boolean(value?.trim()))
@@ -53,10 +53,12 @@ function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty
   const label = property.closed || (property.sale && property.rent ? 'Alquiler y venta' : property.rent ? 'Alquiler' : 'Venta');
   const image = property.cover;
   return (
-    <article className={styles.card}>
+    <article className={styles.card} data-featured={featured || undefined}>
       <Link href={property.href} className={styles.cardLink} prefetch={false}>
         <div className={styles.cover}>
-          {image && <Image loader={optimizedCover} src={image} alt={`Foto de ${property.title}`} fill sizes='(min-width: 1280px) 390px, (min-width: 960px) 31vw, (min-width: 650px) 47vw, 92vw' preload={priority} />}
+          {image && <Image loader={optimizedCover} src={image} alt={`Foto de ${property.title}`} fill quality={65}
+            sizes={featured ? '(min-width: 1280px) 510px, (min-width: 960px) 41vw, (min-width: 650px) 47vw, 92vw' : '(min-width: 1280px) 390px, (min-width: 960px) 31vw, (min-width: 650px) 47vw, 92vw'}
+            preload={priority} fetchPriority={priority ? 'high' : 'low'} />}
           <span className={styles.badge} data-closed={Boolean(property.closed)}>{label}</span>
         </div>
         <div className={styles.cardBody}>
@@ -76,7 +78,7 @@ function PropertyCard({property, priority, whatsapp}: {property: CatalogProperty
           {property.micrositeHref ? 'Ver micrositio' : 'Ver ficha'} <span aria-hidden='true'>{property.micrositeHref ? '↗' : '→'}</span>
         </Link>
         {property.micrositeHref && property.webHref && <Link href={property.webHref} prefetch={false} aria-label={`Ficha web de ${property.title}`}>Ficha web</Link>}
-        {property.rentPrice && <RentCalculator title={property.title} rentAmount={property.rentPrice.amount} currency={property.rentPrice.currency} whatsappNumber={whatsapp} appearance='propietas' />}
+        {property.rentPrice && <button className={styles.calculate} type='button' onClick={() => onCalculate(property)}>Calculadora de condiciones</button>}
       </div>
     </article>
   );
@@ -87,13 +89,12 @@ export default function PropertyCatalog({properties, initialFilters, view, child
   const [filters, setFilters] = useState(initialFilters);
   const [limit, setLimit] = useState(home ? HOME_SIZE : PAGE_SIZE);
   const [legacyMap, setLegacyMap] = useState(false);
+  const [calculation, setCalculation] = useState<CatalogProperty | null>(null);
   const whatsapp = usePropietasWhatsApp();
   const filterDialog = useRef<HTMLDialogElement>(null);
   const showMap = view === 'map' || legacyMap;
-  const currencies = useMemo(() => [...new Set(properties?.map(property => priceFor(property, filters.operation)?.currency).filter((value): value is string => Boolean(value)))].sort(), [properties, filters.operation]);
-  const conventionalCurrency = filters.operation === 'rent' ? 'ARS' : 'USD';
-  const detectedCurrency = filters.price ? (currencies.includes(conventionalCurrency) ? conventionalCurrency : currencies[0]) : '';
-  const currency = filters.currency || (currencies.length === 1 ? currencies[0] : detectedCurrency);
+  const currencies = useMemo(() => catalogCurrencies(properties ?? [], filters.operation), [properties, filters.operation]);
+  const currency = filterCurrency(filters, currencies);
   const types = useMemo(() => [...new Set(properties?.map(property => property.type))].sort((a, b) => typeName(a).localeCompare(typeName(b), 'es')), [properties]);
   const locations = useMemo(() => {
     const options = new Map<string, string>();
@@ -110,18 +111,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
     closed: properties?.filter(property => property.closed).length ?? 0,
   }), [properties]);
 
-  const results = useMemo(() => {
-    const filtered = (properties ?? []).filter(property => matches(property, filters, currency));
-    if (!filters.order || !currency || filters.operation === 'all') return filtered;
-    const direction = filters.order === 'low' ? 1 : -1;
-    return filtered.sort((a, b) => {
-      const first = priceFor(a, filters.operation);
-      const second = priceFor(b, filters.operation);
-      if (first?.currency !== currency) return second?.currency === currency ? 1 : 0;
-      if (second?.currency !== currency) return -1;
-      return (first.amount - second.amount) * direction;
-    });
-  }, [properties, filters, currency]);
+  const results = useMemo(() => filterCatalog(properties ?? [], filters, currency), [properties, filters, currency]);
 
   useEffect(() => {
     const readLocation = () => {
@@ -158,7 +148,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
   return (
     <div className={styles.catalog} data-view={showMap ? 'map' : view}>
       <BrandHeader active={home ? undefined : 'properties'} whatsapp={whatsapp} />
-      <main>
+      <main id='main-content' tabIndex={-1}>
         <section className={styles.masthead} aria-labelledby='catalog-title'>
           <div className={styles.intro}>
             <div className={styles.introText}>
@@ -176,7 +166,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
         <div className={styles.toolbar}>
           <div className={styles.toolbarTop}>
             <div className={styles.operations} role='group' aria-label='Operación'>
-              {operations.map(({value, label}) => <button key={value} type='button' aria-pressed={filters.operation === value && !filters.sold} onClick={() => selectOperation(value)}>{label}<span>{counts[value]}</span></button>)}
+              {operations.map(({value, label}) => <button key={value} type='button' aria-pressed={filters.operation === value && !filters.sold} onClick={() => selectOperation(value)}>{label}{' '}<span>{counts[value]}</span></button>)}
             </div>
             <div className={styles.actions}>
               <button type='button' onClick={() => filterDialog.current?.showModal()}>Filtros{canClear && <span className={styles.applied} aria-hidden='true' />}</button>
@@ -184,7 +174,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
             </div>
           </div>
           <div className={styles.quickTypes} aria-label='Tipo de propiedad'>
-            {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{label}</button>)}
+            {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-label={label} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{type === 'DEPARTAMENTO' ? 'Deptos.' : label}</button>)}
           </div>
         </div>
         <div className={styles.resultBar}>
@@ -194,7 +184,7 @@ export default function PropertyCatalog({properties, initialFilters, view, child
         {!properties ? <p className={styles.empty}>No pudimos cargar las propiedades. <a href={catalogLink(showMap ? '/listing_14' : '/listing_05', filters)}>Volver a intentar</a>.</p> : showMap ? (
           <CatalogMap properties={results} />
         ) : results.length === 0 ? <p className={styles.empty}>No encontramos propiedades para estos filtros.</p> : (
-          <div className={styles.grid}>{results.slice(0, limit).map((property, index) => <PropertyCard key={property.id} property={property} priority={index === 0} whatsapp={whatsapp} />)}</div>
+          <div className={`${styles.grid} ${home && !canClear ? styles.homeGrid : ''}`}>{results.slice(0, limit).map((property, index) => <PropertyCard key={property.id} property={property} priority={index === 0} featured={home && !canClear && index === 0} onCalculate={setCalculation} />)}</div>
         )}
         <div className={styles.more}>
           {home && !showMap && <Link href={catalogLink('/listing_05', filters)} prefetch={false}>Ver todo el catálogo <span aria-hidden='true'>→</span></Link>}
@@ -204,13 +194,17 @@ export default function PropertyCatalog({properties, initialFilters, view, child
         {!home && properties && properties.length > PAGE_SIZE && (
           <details className={styles.index}>
             <summary>Índice de propiedades</summary>
-            <ul>{properties.map(property => <li key={property.id}><Link href={property.webHref || property.href} prefetch={false}>{property.title}</Link></li>)}</ul>
+            <ul>{properties.map(property => <li key={property.id}>
+              <Link href={property.href} prefetch={false}>{property.title}</Link>
+              {property.micrositeHref && property.webHref && <> · <Link href={property.webHref} aria-label={`Ficha web de ${property.title}`} prefetch={false}>Ficha web</Link></>}
+            </li>)}</ul>
           </details>
         )}
         </div>
         {children}
       </main>
       <BrandFooter />
+      {calculation?.rentPrice && <RentCalculator title={calculation.title} rentAmount={calculation.rentPrice.amount} currency={calculation.rentPrice.currency} whatsappNumber={whatsapp} appearance='propietas' openOnMount onDismiss={() => setCalculation(null)} />}
       <dialog className={styles.dialog} ref={filterDialog} aria-labelledby='catalog-filters-title'>
         <div className={styles.dialogHeader}><h2 id='catalog-filters-title'>Filtros</h2><form method='dialog'><button aria-label='Cerrar filtros'>×</button></form></div>
         <div className={styles.fields}>

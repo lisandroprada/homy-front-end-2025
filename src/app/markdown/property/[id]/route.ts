@@ -6,6 +6,7 @@ import {
   propertyUrl,
   typeLabel,
 } from '@/lib/markdown';
+import {publicMicrositeUrl} from '@/components/catalog/catalog-data';
 
 const nameOf = (x: any): string | null => (typeof x === 'string' ? x : x?.name ?? null);
 
@@ -33,6 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const amenities = (Array.isArray(p.amenities) ? p.amenities : []).map(nameOf).filter(Boolean) as string[];
   const description = htmlToText(p.detailedDescription);
   const cover = p.imgCover?.thumbWeb;
+  const microsite = publicMicrositeUrl(p.microsite?.url);
 
   const lines = [
     `# ${p.title || `${typeLabel(p.type)} en ${p.locality?.name ?? 'Argentina'}`}`,
@@ -46,6 +48,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     ...specs.map((x) => `- ${x}`),
     p.lat && p.lng ? `- Coordenadas: ${p.lat}, ${p.lng}` : null,
     `- Ficha: ${propertyUrl(id)}`,
+    microsite ? `- Micrositio: ${microsite}` : null,
     '',
     description ? '## Descripción\n\n' + description + '\n' : null,
     amenities.length ? '## Comodidades\n\n' + amenities.map((a) => `- ${a}`).join('\n') + '\n' : null,
