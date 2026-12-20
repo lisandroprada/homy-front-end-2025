@@ -9,10 +9,6 @@ const API_HOST = isVercel
 console.log(`[Next Config] API_HOST: ${API_HOST} (isVercel: ${isVercel}, isProd: ${isProd})`);
 
 const nextConfig = {
-  // Measure first-paint gains in Preview before enabling this Next.js experiment elsewhere.
-  experimental: {
-    inlineCss: process.env.VERCEL_ENV === 'preview',
-  },
   outputFileTracingExcludes: {
     '*': [
       './public/assets/fonts/**',
