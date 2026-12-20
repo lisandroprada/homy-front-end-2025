@@ -1,4 +1,3 @@
-import {getImageProps} from 'next/image';
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import {formatMoney, htmlToText, propertyAvailability, propertyLocation, typeLabel} from '@/lib/markdown';
@@ -7,7 +6,7 @@ import type {PropertyLink} from '@/lib/crawlable';
 import {getPropertySpaceEntries, getPropertySpaces} from '@/utils/property-spaces';
 import {BrandFooter, BrandHeader} from './BrandChrome';
 import BrandWhatsApp from './BrandWhatsApp';
-import {optimizedCover} from './catalog-images';
+import PropertyGallery from './PropertyGallery';
 import {publicMicrositeUrl} from './catalog-data';
 import catalog from './PropertyCatalog.module.css';
 import styles from './StandardProperty.module.css';
@@ -49,18 +48,6 @@ export function SimilarPropertyLinks({items}: {items: PropertyLink[]}) {
   );
 }
 
-function Photo({src, alt, cover = false}: {src: string; alt: string; cover?: boolean}) {
-  const {props: {src: responsiveSrc, ...props}} = getImageProps({
-    loader: optimizedCover, src, alt, width: 1200, height: 900, quality: 75,
-    sizes: cover ? '(max-width: 760px) calc(100vw - 32px), (max-width: 1250px) 59vw, 740px' : '(max-width: 760px) 46vw, 330px',
-    fetchPriority: cover ? 'high' : 'low',
-    loading: cover ? 'eager' : 'lazy',
-  });
-  // getImageProps provides Next.js responsive image attributes without a client gallery.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img {...props} src={responsiveSrc} />;
-}
-
 export default function StandardProperty({property, schema, children}: {property: PublicProperty; schema: ReactNode; children: ReactNode}) {
   const type = typeLabel(property.type?.toUpperCase());
   const title = property.title || property.name || property.address || type;
@@ -71,7 +58,6 @@ export default function StandardProperty({property, schema, children}: {property
   const salePrice = formatMoney(property.valueForSale);
   const rentPrice = formatMoney(property.valueForRent);
   const images = imagesOf(property);
-  const [cover, ...gallery] = images;
   const description = htmlToText(property.detailedDescription || property.description);
   const specs = property.specs;
   const facts = [
@@ -101,13 +87,8 @@ export default function StandardProperty({property, schema, children}: {property
             <h1 id='property-title'>{title}</h1>
             {where && <p>{where}</p>}
           </header>
-          <div className={styles.hero} data-photo={Boolean(cover)}>
-            {cover && (
-              <a className={styles.cover} href={gallery.length ? '#fotos' : cover}>
-                <Photo src={cover} alt={`Foto principal de ${title}`} cover />
-                {gallery.length > 0 && <span>Ver {images.length} fotos</span>}
-              </a>
-            )}
+          <div className={styles.hero} data-photo={images.length > 0}>
+            {images.length > 0 && <PropertyGallery images={images} title={title} />}
             <section className={styles.summary} aria-label='Precio y características'>
               <p className={styles.operation}>{[type, sale && rent ? 'Venta y alquiler' : sale ? 'Venta' : rent ? 'Alquiler' : undefined, availability].filter(Boolean).join(' · ')}</p>
               {sale && <p className={styles.price}>{salePrice || 'Consultar precio de venta'}{rent && salePrice && <small>Venta</small>}</p>}
@@ -136,14 +117,6 @@ export default function StandardProperty({property, schema, children}: {property
               <ul className={styles.spaces}>
                 {spaces.map(({key, label, quantity}) => <li key={key}>{quantity && quantity > 1 ? `${quantity} · ` : ''}{label}</li>)}
               </ul>
-            </section>
-          )}
-          {gallery.length > 0 && (
-            <section className={styles.section} id='fotos' aria-labelledby='photos-title'>
-              <h2 id='photos-title'>Fotos de la propiedad</h2>
-              <div className={styles.gallery}>
-                {gallery.map((src, index) => <a href={src} key={src}><Photo src={src} alt={`Foto ${index + 2} de ${title}`} /></a>)}
-              </div>
             </section>
           )}
           {(map || plans.length > 0) && (
