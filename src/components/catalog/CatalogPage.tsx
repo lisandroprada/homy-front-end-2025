@@ -6,7 +6,8 @@ import {parseFilters} from './catalog-filters';
 export type CatalogSearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function CatalogPage({searchParams, view, children}: {searchParams: CatalogSearchParams; view: CatalogView; children?: ReactNode}) {
-  const [resolved, properties] = await Promise.all([searchParams, getCatalog()]);
+  const properties = getCatalog();
+  const resolved = await searchParams;
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(resolved)) {
     if (typeof value === 'string') query.set(key, value);

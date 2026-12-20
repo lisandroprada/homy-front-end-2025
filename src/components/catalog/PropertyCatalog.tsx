@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import Image, {type ImageLoaderProps} from 'next/image';
 import Link from 'next/link';
-import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {formatMoney} from '@/utils/rent-calculator';
 import {BrandFooter, BrandHeader} from './BrandChrome';
 import {usePropietasWhatsApp} from './BrandWhatsApp';
@@ -84,35 +84,13 @@ function PropertyCard({property, priority, featured, onCalculate}: {property: Ca
   );
 }
 
-export default function PropertyCatalog({properties, initialFilters, view, children}: {properties: CatalogProperty[] | null; initialFilters: Filters; view: CatalogView; children?: ReactNode}) {
+export default function PropertyCatalog({properties, initialFilters, view, children}: {properties: Promise<CatalogProperty[] | null>; initialFilters: Filters; view: CatalogView; children?: ReactNode}) {
   const home = view === 'home';
   const [filters, setFilters] = useState(initialFilters);
   const [limit, setLimit] = useState(home ? HOME_SIZE : PAGE_SIZE);
   const [legacyMap, setLegacyMap] = useState(false);
-  const [calculation, setCalculation] = useState<CatalogProperty | null>(null);
   const whatsapp = usePropietasWhatsApp();
-  const filterDialog = useRef<HTMLDialogElement>(null);
   const showMap = view === 'map' || legacyMap;
-  const currencies = useMemo(() => catalogCurrencies(properties ?? [], filters.operation), [properties, filters.operation]);
-  const currency = filterCurrency(filters, currencies);
-  const types = useMemo(() => [...new Set(properties?.map(property => property.type))].sort((a, b) => typeName(a).localeCompare(typeName(b), 'es')), [properties]);
-  const locations = useMemo(() => {
-    const options = new Map<string, string>();
-    for (const property of properties ?? []) {
-      if (property.locality) options.set(`city:${property.locality._id}`, property.locality.name);
-      if (property.barrio && normalize(property.barrio) !== normalize(property.locality?.name ?? '')) options.set(`barrio:${normalize(property.barrio)}`, property.barrio);
-    }
-    return [...options].sort(([, a], [, b]) => a.localeCompare(b, 'es'));
-  }, [properties]);
-  const counts = useMemo(() => ({
-    all: properties?.filter(property => !property.closed).length ?? 0,
-    rent: properties?.filter(property => property.rent).length ?? 0,
-    sale: properties?.filter(property => property.sale).length ?? 0,
-    closed: properties?.filter(property => property.closed).length ?? 0,
-  }), [properties]);
-
-  const results = useMemo(() => filterCatalog(properties ?? [], filters, currency), [properties, filters, currency]);
-
   useEffect(() => {
     const readLocation = () => {
       const url = new URL(window.location.href);
@@ -137,14 +115,6 @@ export default function PropertyCatalog({properties, initialFilters, view, child
     setLimit(home ? HOME_SIZE : PAGE_SIZE);
   }
 
-  function selectOperation(operation: Operation) {
-    update({...filters, operation, currency: '', price: 0, order: '', sold: false});
-  }
-
-  const selectedLocation = locations.find(([key]) => key === filters.location || key === `city:${filters.location}`)?.[0] ?? filters.location;
-  const priceEnabled = filters.operation !== 'all' && Boolean(currency) && !filters.sold;
-  const canClear = Object.keys(defaultFilters).some(key => filters[key as keyof Filters] !== defaultFilters[key as keyof Filters]);
-
   return (
     <div className={styles.catalog} data-view={showMap ? 'map' : view}>
       <BrandHeader active={home ? undefined : 'properties'} whatsapp={whatsapp} />
@@ -162,48 +132,100 @@ export default function PropertyCatalog({properties, initialFilters, view, child
             </label>
           </div>
         </section>
-        <div className={styles.main}>
-        <div className={styles.toolbar}>
-          <div className={styles.toolbarTop}>
-            <div className={styles.operations} role='group' aria-label='Operación'>
-              {operations.map(({value, label}) => <button key={value} type='button' aria-pressed={filters.operation === value && !filters.sold} onClick={() => selectOperation(value)}>{label}{' '}<span>{counts[value]}</span></button>)}
-            </div>
-            <div className={styles.actions}>
-              <button type='button' onClick={() => filterDialog.current?.showModal()}>Filtros{canClear && <span className={styles.applied} aria-hidden='true' />}</button>
-              <Link className={styles.mapAction} href={catalogLink(showMap ? '/listing_05' : '/listing_14', filters)} prefetch={false}>{showMap ? 'Ver lista' : 'Ver mapa'}</Link>
-            </div>
-          </div>
-          <div className={styles.quickTypes} aria-label='Tipo de propiedad'>
-            {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{label}</button>)}
-          </div>
-        </div>
-        <div className={styles.resultBar}>
-          <p aria-live='polite'>{properties ? countLabel(results.length) : 'Catálogo no disponible'}</p>
-          {canClear && <button type='button' onClick={() => update(defaultFilters)}>Limpiar filtros</button>}
-        </div>
-        {!properties ? <p className={styles.empty}>No pudimos cargar las propiedades. <a href={catalogLink(showMap ? '/listing_14' : '/listing_05', filters)}>Volver a intentar</a>.</p> : showMap ? (
-          <CatalogMap properties={results} />
-        ) : results.length === 0 ? <p className={styles.empty}>No encontramos propiedades para estos filtros.</p> : (
-          <div className={`${styles.grid} ${home && !canClear ? styles.homeGrid : ''}`}>{results.slice(0, limit).map((property, index) => <PropertyCard key={property.id} property={property} priority={index === 0} featured={home && !canClear && index === 0} onCalculate={setCalculation} />)}</div>
-        )}
-        <div className={styles.more}>
-          {home && !showMap && <Link href={catalogLink('/listing_05', filters)} prefetch={false}>Ver todo el catálogo <span aria-hidden='true'>→</span></Link>}
-          {!home && !showMap && results.length > limit && <button type='button' onClick={() => setLimit(limit + PAGE_SIZE)}>Ver más propiedades</button>}
-          {!home && counts.closed > 0 && <button type='button' onClick={() => update({...defaultFilters, sold: !filters.sold})}>{filters.sold ? 'Volver a disponibles' : 'Ver vendidas y alquiladas'}</button>}
-        </div>
-        {!home && properties && properties.length > PAGE_SIZE && (
-          <details className={styles.index}>
-            <summary>Índice de propiedades</summary>
-            <ul>{properties.map(property => <li key={property.id}>
-              <Link href={property.href} prefetch={false}>{property.title}</Link>
-              {property.micrositeHref && property.webHref && <> · <Link href={property.webHref} aria-label={`Ficha web de ${property.title}`} prefetch={false}>Ficha web</Link></>}
-            </li>)}</ul>
-          </details>
-        )}
-        </div>
+        <Suspense fallback={<div className={`${styles.main} ${styles.catalogLoading}`}><p role='status'>Cargando propiedades…</p></div>}>
+          <CatalogResults inventory={properties} view={view} showMap={showMap} filters={filters} update={update}
+            limit={limit} showMore={() => setLimit(limit + PAGE_SIZE)} whatsapp={whatsapp} />
+        </Suspense>
         {children}
       </main>
       <BrandFooter />
+    </div>
+  );
+}
+
+type CatalogResultsProps = {
+  inventory: Promise<CatalogProperty[] | null>;
+  view: CatalogView;
+  showMap: boolean;
+  filters: Filters;
+  update: (filters: Filters) => void;
+  limit: number;
+  showMore: () => void;
+  whatsapp: string;
+};
+
+function CatalogResults({inventory, view, showMap, filters, update, limit, showMore, whatsapp}: CatalogResultsProps) {
+  const properties = use(inventory);
+  const home = view === 'home';
+  const [calculation, setCalculation] = useState<CatalogProperty | null>(null);
+  const filterDialog = useRef<HTMLDialogElement>(null);
+  const currencies = useMemo(() => catalogCurrencies(properties ?? [], filters.operation), [properties, filters.operation]);
+  const currency = filterCurrency(filters, currencies);
+  const types = useMemo(() => [...new Set(properties?.map(property => property.type))].sort((a, b) => typeName(a).localeCompare(typeName(b), 'es')), [properties]);
+  const locations = useMemo(() => {
+    const options = new Map<string, string>();
+    for (const property of properties ?? []) {
+      if (property.locality) options.set(`city:${property.locality._id}`, property.locality.name);
+      if (property.barrio && normalize(property.barrio) !== normalize(property.locality?.name ?? '')) options.set(`barrio:${normalize(property.barrio)}`, property.barrio);
+    }
+    return [...options].sort(([, a], [, b]) => a.localeCompare(b, 'es'));
+  }, [properties]);
+  const counts = useMemo(() => ({
+    all: properties?.filter(property => !property.closed).length ?? 0,
+    rent: properties?.filter(property => property.rent).length ?? 0,
+    sale: properties?.filter(property => property.sale).length ?? 0,
+    closed: properties?.filter(property => property.closed).length ?? 0,
+  }), [properties]);
+
+  const results = useMemo(() => filterCatalog(properties ?? [], filters, currency), [properties, filters, currency]);
+
+  function selectOperation(operation: Operation) {
+    update({...filters, operation, currency: '', price: 0, order: '', sold: false});
+  }
+
+  const selectedLocation = locations.find(([key]) => key === filters.location || key === `city:${filters.location}`)?.[0] ?? filters.location;
+  const priceEnabled = filters.operation !== 'all' && Boolean(currency) && !filters.sold;
+  const canClear = Object.keys(defaultFilters).some(key => filters[key as keyof Filters] !== defaultFilters[key as keyof Filters]);
+
+  return (
+    <div className={styles.main}>
+    <div className={styles.toolbar}>
+      <div className={styles.toolbarTop}>
+        <div className={styles.operations} role='group' aria-label='Operación'>
+          {operations.map(({value, label}) => <button key={value} type='button' aria-pressed={filters.operation === value && !filters.sold} onClick={() => selectOperation(value)}>{label}{' '}<span>{counts[value]}</span></button>)}
+        </div>
+        <div className={styles.actions}>
+          <button type='button' onClick={() => filterDialog.current?.showModal()}>Filtros{canClear && <span className={styles.applied} aria-hidden='true' />}</button>
+          <Link className={styles.mapAction} href={catalogLink(showMap ? '/listing_05' : '/listing_14', filters)} prefetch={false}>{showMap ? 'Ver lista' : 'Ver mapa'}</Link>
+        </div>
+      </div>
+      <div className={styles.quickTypes} aria-label='Tipo de propiedad'>
+        {[['', 'Todo'], ...types.filter(type => ['CASA', 'DEPARTAMENTO', 'DUPLEX', 'LOTE', 'TERRENO'].includes(type)).map(type => [type, typeName(type)])].map(([type, label]) => <button type='button' key={type} aria-pressed={filters.type === type} onClick={() => update({...filters, type})}>{label}</button>)}
+      </div>
+    </div>
+    <div className={styles.resultBar}>
+      <p aria-live='polite'>{properties ? countLabel(results.length) : 'Catálogo no disponible'}</p>
+      {canClear && <button type='button' onClick={() => update(defaultFilters)}>Limpiar filtros</button>}
+    </div>
+    {!properties ? <p className={styles.empty}>No pudimos cargar las propiedades. <a href={catalogLink(showMap ? '/listing_14' : '/listing_05', filters)}>Volver a intentar</a>.</p> : showMap ? (
+      <CatalogMap properties={results} />
+    ) : results.length === 0 ? <p className={styles.empty}>No encontramos propiedades para estos filtros.</p> : (
+      <div className={`${styles.grid} ${home && !canClear ? styles.homeGrid : ''}`}>{results.slice(0, limit).map((property, index) => <PropertyCard key={property.id} property={property} priority={index === 0} featured={home && !canClear && index === 0} onCalculate={setCalculation} />)}</div>
+    )}
+    <div className={styles.more}>
+      {home && !showMap && <Link href={catalogLink('/listing_05', filters)} prefetch={false}>Ver todo el catálogo <span aria-hidden='true'>→</span></Link>}
+      {!home && !showMap && results.length > limit && <button type='button' onClick={showMore}>Ver más propiedades</button>}
+      {!home && counts.closed > 0 && <button type='button' onClick={() => update({...defaultFilters, sold: !filters.sold})}>{filters.sold ? 'Volver a disponibles' : 'Ver vendidas y alquiladas'}</button>}
+    </div>
+    {!home && properties && properties.length > PAGE_SIZE && (
+      <details className={styles.index}>
+        <summary>Índice de propiedades</summary>
+        <ul>{properties.map(property => <li key={property.id}>
+          <Link href={property.href} prefetch={false}>{property.title}</Link>
+          {property.micrositeHref && property.webHref && <> · <Link href={property.webHref} aria-label={`Ficha web de ${property.title}`} prefetch={false}>Ficha web</Link></>}
+        </li>)}</ul>
+      </details>
+    )}
       {calculation?.rentPrice && <RentCalculator title={calculation.title} rentAmount={calculation.rentPrice.amount} currency={calculation.rentPrice.currency} whatsappNumber={whatsapp} appearance='propietas' openOnMount onDismiss={() => setCalculation(null)} />}
       <dialog className={styles.dialog} ref={filterDialog} aria-labelledby='catalog-filters-title'>
         <div className={styles.dialogHeader}><h2 id='catalog-filters-title'>Filtros</h2><form method='dialog'><button aria-label='Cerrar filtros'>×</button></form></div>
