@@ -55,6 +55,8 @@
   text-decoration: none;
 }
 .summary .action:hover { background: var(--brand-deep); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.summary .secondaryAction { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 0; color: var(--brand); font-weight: 720; text-underline-offset: .22em; }
 .section { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 22px; scroll-margin-top: 20px; }
 .section h2 { color: var(--brand); font-size: clamp(1.3rem, 2.5vw, 1.75rem); line-height: 1.2; margin-bottom: 14px; font-weight: 780; }
 .description { max-width: 68ch; white-space: pre-line; font-size: .95rem; }

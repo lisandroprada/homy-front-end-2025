@@ -1,6 +1,11 @@
+import Link from 'next/link';
 import {BrandPage} from '@/components/catalog/BrandChrome';
 import BrandContactForm from '@/components/catalog/BrandContactForm';
+import PropertyInquiryForm from '@/components/catalog/PropertyInquiryForm';
+import type {CatalogSearchParams} from '@/components/catalog/CatalogPage';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
+import {getPropertyById} from '@/lib/propertyMetadata';
+import {canRequestVisit, inquiryCopy, isInquiryKind, propertyIdPattern} from '@/lib/web-inquiries';
 
 export const metadata = {
   title: 'Contacto de la inmobiliaria en Rawson',
@@ -34,12 +39,33 @@ const jsonLd = {
   ],
 };
 
-export default function ContactPage() {
+export default async function ContactPage({searchParams}: {searchParams: CatalogSearchParams}) {
+  const {solicitud, propiedad} = await searchParams;
+  const kind = isInquiryKind(solicitud) ? solicitud : undefined;
+  const copy = kind ? inquiryCopy[kind] : undefined;
+  const property = kind === 'visit' && typeof propiedad === 'string' && propertyIdPattern.test(propiedad)
+    ? await getPropertyById(propiedad) : null;
+  const visitUnavailable = kind === 'visit' && (!property || !canRequestVisit(property));
   return (
-    <BrandPage active='contact' title='Contacto' description='Escribinos por una propiedad, una tasación o una consulta sobre alquileres.'>
+    <BrandPage active='contact' title={copy?.title || 'Contacto'} description={copy?.description || 'Escribinos por una propiedad, una tasación o una consulta sobre alquileres.'}>
       <script type='application/ld+json' dangerouslySetInnerHTML={{__html: JSON.stringify(jsonLd)}} />
       <div className={styles.informationLayout}>
-        <BrandContactForm />
+        {kind ? (
+          <section className={styles.bodyCopy} aria-label={copy?.title}>
+            {visitUnavailable ? (
+              <>
+                <p>La propiedad ya no está disponible para visitas.</p>
+                <Link href='/listing_05' prefetch={false}>Ver propiedades disponibles</Link>
+              </>
+            ) : (
+              <>
+                {property && <h2>{property.title || property.address}</h2>}
+                {process.env.VERCEL_ENV === 'preview' && <p className={styles.previewNotice}>Preview de prueba. El envío se valida sin registrar una solicitud.</p>}
+                <PropertyInquiryForm kind={kind} propertyId={property?._id} />
+              </>
+            )}
+          </section>
+        ) : <BrandContactForm />}
         <aside className={styles.infoPanel} aria-labelledby='office-title'>
           <h2 id='office-title'>Nuestra oficina</h2>
           <address>Gregorio Mayo 106<br />Rawson, Chubut</address>

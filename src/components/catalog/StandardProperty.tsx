@@ -3,6 +3,7 @@ import type {ReactNode} from 'react';
 import {formatMoney, htmlToText, propertyAvailability, propertyLocation, typeLabel} from '@/lib/markdown';
 import {imagesOf} from '@/lib/propertyMetadata';
 import type {PropertyLink} from '@/lib/crawlable';
+import {canRequestVisit, inquiryHref} from '@/lib/web-inquiries';
 import {getPropertySpaceEntries, getPropertySpaces} from '@/utils/property-spaces';
 import {BrandFooter, BrandHeader} from './BrandChrome';
 import BrandWhatsApp from './BrandWhatsApp';
@@ -12,6 +13,7 @@ import catalog from './PropertyCatalog.module.css';
 import styles from './StandardProperty.module.css';
 
 type PublicProperty = Parameters<typeof propertyLocation>[0] & Parameters<typeof propertyAvailability>[0] & {
+  _id?: string;
   title?: string;
   name?: string;
   type?: string;
@@ -101,7 +103,10 @@ export default function StandardProperty({property, schema, children}: {property
                 </dl>
               )}
               {canOffer && (sale || rent) ? (
-                <BrandWhatsApp className={styles.action} message={`Hola, quiero consultar por ${title}.`} />
+                <div className={styles.actions}>
+                  {canRequestVisit(property) && <Link className={styles.action} href={inquiryHref('visit', property._id)} prefetch={false}>Coordinar una visita</Link>}
+                  <BrandWhatsApp className={styles.secondaryAction} message={`Hola, quiero consultar por ${title}.`} />
+                </div>
               ) : <Link className={styles.action} href='/listing_05' prefetch={false}>Ver propiedades disponibles</Link>}
             </section>
           </div>

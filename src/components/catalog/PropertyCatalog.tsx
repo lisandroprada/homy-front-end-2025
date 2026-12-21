@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
+import {inquiryHref} from '@/lib/web-inquiries';
 import {Suspense, use, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {formatMoney} from '@/utils/rent-calculator';
 import {BrandFooter, BrandHeader} from './BrandChrome';
@@ -119,6 +120,10 @@ export default function PropertyCatalog({properties, initialFilters, view, child
             <div className={styles.introText}>
               <h1 id='catalog-title'>{showMap ? 'Mapa de propiedades' : home ? 'Encontrá tu próxima propiedad' : 'Propiedades en venta y alquiler'}</h1>
               <p>{home && !showMap ? 'Venta y alquiler en Rawson, Playa Unión y otras localidades de Chubut.' : 'Rawson, Playa Unión y el Valle del Chubut'}</p>
+              {home && !showMap && <nav className={styles.inquiryLinks} aria-label='Servicios para propietarios'>
+                <Link href={inquiryHref('sell')} prefetch={false}>Vender una propiedad</Link>
+                <Link href={inquiryHref('appraise')} prefetch={false}>Solicitar una tasación</Link>
+              </nav>}
             </div>
             <label className={styles.search}>
               <span className={styles.visuallyHidden}>Buscar por dirección o nombre</span>

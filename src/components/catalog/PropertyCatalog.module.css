@@ -138,6 +138,10 @@
 .footer a { text-underline-offset: 3px; }
 
 .pageIntro { padding-block: 34px 30px; }
+.catalog .inquiryLinks { display: flex; flex-wrap: wrap; column-gap: 18px; margin-top: 8px; color: #fff; }
+.inquiryLinks a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 710; text-underline-offset: .22em; }
+.catalog .introText .inquiryLinks a:focus-visible { outline-color: #fff; }
+.catalog .previewNotice { color: var(--muted); font-size: .875rem; }
 .pageIntro p { max-width: 64ch; margin-top: 11px; color: var(--muted); }
 .pageContent { padding-block: 32px 54px; }
 .informationLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, .45fr); gap: clamp(26px, 5vw, 70px); align-items: start; }
@@ -162,7 +166,7 @@
 .publicButton:disabled { opacity: .65; cursor: wait; }
 .formFields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin: 15px 0; }
 .formFields label, .guideFilters label { display: grid; gap: 5px; color: var(--ink); font-weight: 650; }
-.formFields :is(input, textarea), .guideFilters :is(input, select) { width: 100%; min-height: 44px; border: 1px solid #bbc5dc; border-radius: 0; background: #fff; color: var(--ink); padding: 8px 10px; font: inherit; font-weight: 500; }
+.formFields :is(input, textarea, select), .guideFilters :is(input, select) { width: 100%; min-height: 44px; border: 1px solid #bbc5dc; border-radius: 0; background: #fff; color: var(--ink); padding: 8px 10px; font: inherit; font-weight: 500; }
 .formFields textarea { resize: vertical; }
 .fullField { grid-column: 1 / -1; }
 .catalog .formMessage { margin-bottom: 14px; font-weight: 650; color: var(--brand); }
@@ -300,7 +304,7 @@
   .pageIntro { padding-block: 23px 20px; }
   .pageContent { padding-block: 23px 35px; }
   .informationLayout, .formFields, .guideFilters, .guideList { grid-template-columns: minmax(0, 1fr); }
-  .formFields :is(input, textarea), .guideFilters :is(input, select) { font-size: 16px; }
+  .formFields :is(input, textarea, select), .guideFilters :is(input, select) { font-size: 16px; }
   .mapLayout { grid-template-columns: 1fr; }
   .catalog .mapCanvas { height: max(300px, 48dvh); }
   .mapLoading { min-height: 300px; }
