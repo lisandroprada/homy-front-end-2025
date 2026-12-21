@@ -1,4 +1,5 @@
-import {PUBLIC_API} from '@/lib/markdown';
+import {isPreviewHistoricalRental} from '@/lib/historical-property';
+import {PUBLIC_API, propertyUrl} from '@/lib/markdown';
 import {filterPropertyImageVisibility} from '@/utils/property-image-visibility';
 
 type Price = {amount: number; currency: string};
@@ -58,6 +59,7 @@ interface PublicMicrosite extends Omit<PublicProperty, 'status' | 'valueForSale'
   valueForSale: Price | null;
   valueForRent: Price | null;
   microsite: {url: string; status: string; available: boolean; operations: ('sale' | 'rent')[]};
+  webUrl?: string;
 }
 
 function publicPrice(price?: Price) {
@@ -126,7 +128,12 @@ export function mergeCatalog(web: CatalogProperty[], microsites: PublicMicrosite
       valueForSale: item.valueForSale ?? undefined,
       valueForRent: item.valueForRent ?? undefined,
     });
-    featured.set(property.id, {...property, href, micrositeHref: href, webHref: webCard?.webHref, closed});
+    const historicalWeb = closed === 'Alquilada' && (
+      item.webUrl === propertyUrl(property.id) || isPreviewHistoricalRental(property.id, microsite)
+    );
+    featured.set(property.id, {
+      ...property, href, micrositeHref: href, webHref: historicalWeb ? property.webHref : webCard?.webHref, closed,
+    });
   }
   return [...featured.values(), ...web.filter(property => !featured.has(property.id))];
 }

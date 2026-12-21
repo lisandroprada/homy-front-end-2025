@@ -1,5 +1,4 @@
 import {
-  fetchPublic,
   formatMoney,
   htmlToText,
   markdownResponse,
@@ -9,12 +8,13 @@ import {
   typeLabel,
 } from '@/lib/markdown';
 import {publicMicrositeUrl} from '@/components/catalog/catalog-data';
+import {getPropertyById} from '@/lib/propertyMetadata';
 
 const nameOf = (x: any): string | null => (typeof x === 'string' ? x : x?.name ?? null);
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const p = await fetchPublic<any>(`/property/public/${encodeURIComponent(id)}`);
+  const p = await getPropertyById(id);
   const canonical = `/listing_details_05/${id}`;
 
   if (!p) {

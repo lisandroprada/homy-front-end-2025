@@ -1,19 +1,17 @@
 import { cache } from 'react';
-import { htmlToText, propertyAvailability, propertyLocation, typeLabel } from '@/lib/markdown';
+import { getPreviewHistoricalRental } from '@/lib/historical-property';
+import { PUBLIC_API, htmlToText, propertyAvailability, propertyLocation, typeLabel } from '@/lib/markdown';
 import { filterPropertyImageVisibility } from '@/utils/property-image-visibility';
 
 // cache() deduplicates calls within the same request — generateMetadata and Page
 // both call this, so without cache() the backend receives two hits per page visit.
 export const getPropertyById = cache(async (id: string) => {
-  const apiHost = process.env.VERCEL
-    ? 'https://api.rentia.com.ar'
-    : 'http://localhost:3001';
-
-  const url = `${apiHost}/api/v1/property/public/${id}`;
+  const url = `${PUBLIC_API}/property/public/${encodeURIComponent(id)}`;
 
   try {
     // Visibility can be withdrawn at any time. Never serve a cached public detail.
     const res = await fetch(url, {cache: 'no-store'});
+    if (res.status === 404) return await getPreviewHistoricalRental(id);
     if (!res.ok) {
       console.error(`Error fetching property ${id}: ${res.status}`);
       return null;
@@ -83,7 +81,8 @@ export function buildJsonLd(property: any, paramsId: string) {
 }
 
 export function buildMetadata(property: any, paramsId: string) {
-  const title = `${property.status === 'VENDIDO' ? 'Vendido · ' : ''}${titleOf(property, paramsId)}`;
+  const status = property.status === 'ALQUILADO' ? 'Alquilada · ' : property.status === 'VENDIDO' ? 'Vendido · ' : '';
+  const title = `${status}${titleOf(property, paramsId)}`;
   const text = descriptionOf(property);
   const summary = [typeLabel(property.type), propertyLocation(property), propertyAvailability(property).label].filter(Boolean).join(' · ');
   const description = [summary, text].filter(Boolean).join('. ').replace(/\s+/g, ' ').slice(0, 160);

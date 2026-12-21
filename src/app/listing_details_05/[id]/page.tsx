@@ -18,7 +18,7 @@ export default async function Page({params}: {params: Promise<{id: string}>}) {
   if (!property) return notFound();
   const microsite = publicMicrositeUrl(property.microsite?.url);
   const schema = <script type='application/ld+json' dangerouslySetInnerHTML={{__html: serializeJsonLd(buildJsonLd(property, id))}} />;
-  if (!microsite) {
+  if (!microsite || property.status === 'ALQUILADO') {
     return (
       <StandardProperty property={property} schema={schema}>
         <Suspense fallback={null}>
