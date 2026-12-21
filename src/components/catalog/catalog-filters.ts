@@ -6,6 +6,8 @@ const types: Record<string, string> = {
   OFICINA: 'Oficinas', LOFT: 'Lofts', PH: 'PH', GALPON: 'Galpones', QUINTA: 'Quintas', CHACRA: 'Chacras', ESTUDIO: 'Estudios',
 };
 
+const catalogQueryKeys = ['publishForSale', 'publishForRent', 'operation', 'type', 'locality', 'q', 'bedrooms', 'bathrooms', 'currency', 'price', 'sort', 'availability'];
+
 export type Operation = 'all' | 'sale' | 'rent';
 export type PriceOrder = '' | 'low' | 'high';
 export type Filters = {
@@ -61,7 +63,8 @@ export function parseFilters(params: URLSearchParams, hash = ''): Filters {
   if (order === 'low' || order === 'high') filters.order = order;
   filters.sold = filters.operation !== 'rent' && params.get('availability') === 'sold';
 
-  if (!params.toString() && hash) {
+  // Campaign parameters can accompany legacy fragment filters without overriding them.
+  if (hash && !catalogQueryKeys.some(key => params.has(key))) {
     for (const token of hash.replace(/^#/, '').split(',')) {
       if (token === 'alquiler') filters.operation = 'rent';
       else if (token === 'venta') filters.operation = 'sale';
@@ -77,7 +80,7 @@ export function parseFilters(params: URLSearchParams, hash = ''): Filters {
 
 export function writeFilters(url: URL, filters: Filters) {
   const params = url.searchParams;
-  for (const key of ['publishForSale', 'publishForRent', 'operation', 'type', 'locality', 'q', 'bedrooms', 'bathrooms', 'currency', 'price', 'sort', 'availability']) params.delete(key);
+  for (const key of catalogQueryKeys) params.delete(key);
   if (filters.operation === 'sale') params.set('publishForSale', 'true');
   if (filters.operation === 'rent') params.set('publishForRent', 'true');
   for (const [key, value] of Object.entries({type: filters.type, locality: filters.location, q: filters.search, bedrooms: filters.bedrooms, bathrooms: filters.bathrooms, currency: filters.currency, price: filters.price, sort: filters.order, availability: filters.sold ? 'sold' : ''})) {
