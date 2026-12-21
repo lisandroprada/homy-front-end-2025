@@ -82,9 +82,8 @@ const nextConfig = {
   },
   async redirects() {
     // Detail routes without an id have no content; /listing_details_05/:id and /blog_details/:id are the real ones.
-    // Template demo pages that still answered 200 under our domain (Search Console: "Rastreada/Descubierta, sin
-    // indexar", duplicates without canonical). Each goes to the closest REAL page. Demo pages with no real
-    // equivalent (pricing, service, project, compare, dashboard) were removed and answer 404 instead.
+    // Keep redirects for links to the removed demo pages. Demo routes with no
+    // equivalent (pricing, service, project, compare, dashboard) return 404.
     const demoToReal = {
       '/listing_05': [
         ...[1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17].map((n) => `listing_${String(n).padStart(2, '0')}`),
