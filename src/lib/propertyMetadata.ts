@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { getPreviewHistoricalRental } from '@/lib/historical-property';
 import { PUBLIC_API, htmlToText, propertyAvailability, propertyLocation, typeLabel } from '@/lib/markdown';
 import { filterPropertyImageVisibility } from '@/utils/property-image-visibility';
+import {defaultSocialImage} from './social-image';
 
 // cache() deduplicates calls within the same request — generateMetadata and Page
 // both call this, so without cache() the backend receives two hits per page visit.
@@ -86,7 +87,7 @@ export function buildMetadata(property: any, paramsId: string) {
   const text = descriptionOf(property);
   const summary = [typeLabel(property.type), propertyLocation(property), propertyAvailability(property).label].filter(Boolean).join(' · ');
   const description = [summary, text].filter(Boolean).join('. ').replace(/\s+/g, ' ').slice(0, 160);
-  const image = imagesOf(property)[0] || '/og/preview.webp';
+  const image = imagesOf(property)[0] || defaultSocialImage.url;
   const siteUrl = SITE();
 
   return {

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {BrandPage} from '@/components/catalog/BrandChrome';
 import questions from '@/data/inner-data/FaqData';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const metadata = {
   title: 'Preguntas frecuentes',
@@ -12,7 +13,7 @@ export const metadata = {
   openGraph: {
     title: 'Preguntas frecuentes - iPropietas',
     description: 'Respondemos las dudas más comunes sobre propiedades en Rawson y Playa Unión.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 

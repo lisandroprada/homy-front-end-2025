@@ -3,6 +3,7 @@ import {BrandPage} from '@/components/catalog/BrandChrome';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
 import {categoryLabel} from '@/lib/blogMetadata';
 import {fetchPublic, htmlToText} from '@/lib/markdown';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const metadata = {
   title: 'Noticias del mercado inmobiliario',
@@ -13,7 +14,7 @@ export const metadata = {
   openGraph: {
     title: 'Noticias del mercado inmobiliario - iPropietas',
     description: 'Noticias, consejos y tendencias del mercado inmobiliario argentino.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 

@@ -1,4 +1,5 @@
 import {PUBLIC_API, SITE_URL, htmlToText} from '@/lib/markdown';
+import {defaultSocialImage} from './social-image';
 
 /** Blog post as returned by GET /api/v1/blog/public/:id. */
 export async function getBlogPostById(id: string) {
@@ -36,7 +37,7 @@ export function buildBlogJsonLd(post: any, id: string) {
     '@type': 'BlogPosting',
     headline: plain(post.title, 110),
     description: plain(post.description, 300) || undefined,
-    image: post.imageUrl ? [post.imageUrl, post.secondImageUrl].filter(Boolean) : [`${SITE_URL}/og/preview.webp`],
+    image: post.imageUrl ? [post.imageUrl, post.secondImageUrl].filter(Boolean) : [`${SITE_URL}${defaultSocialImage.url}`],
     datePublished: post.publishedAt || post.createdAt || undefined,
     dateModified: post.updatedAt || post.publishedAt || post.createdAt || undefined,
     author: {'@type': 'Organization', name: post.author || 'iPropietas', url: SITE_URL},
@@ -52,7 +53,7 @@ export function buildBlogJsonLd(post: any, id: string) {
 export function buildBlogMetadata(post: any, id: string) {
   const title = post.title || 'Artículo - iPropietas';
   const description = plain(post.description || post.content, 160) || 'Noticias del mercado inmobiliario argentino en iPropietas.';
-  const image = post.imageUrl || `${SITE_URL}/og/preview.webp`;
+  const image = post.imageUrl || `${SITE_URL}${defaultSocialImage.url}`;
 
   return {
     title,

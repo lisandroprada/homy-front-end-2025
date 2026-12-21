@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {BrandPage} from '@/components/catalog/BrandChrome';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const metadata = {
   title: 'Nuestros agentes inmobiliarios',
@@ -11,7 +12,7 @@ export const metadata = {
   openGraph: {
     title: 'Nuestros agentes inmobiliarios - iPropietas',
     description: 'Conocé al equipo de agentes inmobiliarios de iPropietas en Rawson y Playa Unión.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 export default function AgentPage() {

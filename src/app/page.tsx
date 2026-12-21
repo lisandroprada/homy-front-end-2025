@@ -9,11 +9,6 @@ export const metadata = {
   alternates: {
     canonical: 'https://www.ipropietas.com.ar/',
   },
-  openGraph: {
-    title: 'Inmobiliaria en Rawson y Playa Unión, Chubut | iPropietas',
-    description: 'Casas, departamentos, lotes y terrenos en venta y alquiler en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn. iPropietas, inmobiliaria en Chubut.',
-    images: ['/og/preview.webp'],
-  },
 };
 
 const jsonLd = {

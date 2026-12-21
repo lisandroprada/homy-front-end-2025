@@ -1,4 +1,5 @@
 import CatalogPage, {type CatalogSearchParams} from '@/components/catalog/CatalogPage';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +12,7 @@ export const metadata = {
   openGraph: {
     title: 'Alquiler y venta de propiedades en Rawson | iPropietas',
     description: 'Casas, departamentos, lotes y terrenos en alquiler y venta en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 

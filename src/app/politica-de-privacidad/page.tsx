@@ -1,6 +1,7 @@
 import {BrandPage} from '@/components/catalog/BrandChrome';
 import PrivacyPolicy from '@/components/inner-pages/privacy-policy';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const metadata = {
   title: 'Política de Privacidad',
@@ -11,7 +12,7 @@ export const metadata = {
   openGraph: {
     title: 'Política de Privacidad - iPropietas',
     description: 'Qué datos recopilamos y cómo los protegemos en iPropietas.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 

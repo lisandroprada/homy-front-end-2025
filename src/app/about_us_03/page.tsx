@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {BrandPage} from '@/components/catalog/BrandChrome';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const metadata = {
   title: 'Sobre iPropietas, inmobiliaria en Rawson',
@@ -11,7 +12,7 @@ export const metadata = {
   openGraph: {
     title: 'Sobre iPropietas, inmobiliaria en Rawson | iPropietas',
     description: 'Conocé a iPropietas, la inmobiliaria de Rawson y Playa Unión, en el Valle del Río Chubut.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 

@@ -3,6 +3,7 @@ import Script from 'next/script';
 import './base.css';
 import {Analytics} from '@vercel/analytics/react';
 import {SpeedInsights} from '@vercel/speed-insights/next';
+import {defaultSocialImage} from '@/lib/social-image';
 
 const metadataBase = new URL('https://www.ipropietas.com.ar');
 const fbAppId = process.env.FB_APP_ID ?? '1084817577197334';
@@ -22,20 +23,13 @@ export const metadata: Metadata = {
     url: metadataBase.href,
     title: 'Inmobiliaria en Rawson y Playa Unión, Chubut | iPropietas',
     description: 'Casas, departamentos, lotes y terrenos en venta y alquiler en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn. iPropietas, inmobiliaria en Chubut.',
-    images: [
-      {
-        url: '/og/preview.webp',
-        width: 1200,
-        height: 633,
-        alt: 'iPropietas — Vista previa del sitio',
-      },
-    ],
+    images: [defaultSocialImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Inmobiliaria en Rawson y Playa Unión, Chubut | iPropietas',
     description: 'Propiedades en venta y alquiler en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage.url],
   },
   other: {
     'fb:app_id': fbAppId,

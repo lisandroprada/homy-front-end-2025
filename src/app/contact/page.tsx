@@ -6,6 +6,7 @@ import type {CatalogSearchParams} from '@/components/catalog/CatalogPage';
 import styles from '@/components/catalog/PropertyCatalog.module.css';
 import {getPropertyById} from '@/lib/propertyMetadata';
 import {canRequestVisit, inquiryCopy, isInquiryKind, propertyIdPattern} from '@/lib/web-inquiries';
+import {defaultSocialImage} from '@/lib/social-image';
 
 export const metadata = {
   title: 'Contacto de la inmobiliaria en Rawson',
@@ -16,7 +17,7 @@ export const metadata = {
   openGraph: {
     title: 'Contacto de la inmobiliaria en Rawson | iPropietas',
     description: 'Contactá a iPropietas por propiedades en venta o alquiler en Rawson, Playa Unión, el Valle del Río Chubut, Trelew y Puerto Madryn.',
-    images: ['/og/preview.webp'],
+    images: [defaultSocialImage],
   },
 };
 
