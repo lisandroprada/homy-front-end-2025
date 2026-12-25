@@ -30,6 +30,10 @@ export async function POST(request: Request) {
   const message = read('message');
 
   if (!isInquiryKind(kind) || !uuid4.test(requestId) || read('website')) return invalid('No pudimos validar la solicitud.');
+  const startedAt = typeof raw.startedAt === 'number' && Number.isFinite(raw.startedAt) ? raw.startedAt : 0;
+  if (startedAt > 0 && Date.now() - startedAt < 1500) {
+    return Response.json({ok: true}, {headers: {'Cache-Control': 'no-store'}});
+  }
   if (name.length < 2 || name.length > 100 || email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !new RegExp(`^${phonePattern}$`).test(phone)) {
     return invalid('Revisá el nombre, el correo y el teléfono.');
@@ -51,9 +55,14 @@ export async function POST(request: Request) {
   const api = process.env.RENTIA_WEB_INQUIRIES_API || (process.env.VERCEL ? '' : 'http://127.0.0.1:3001');
   if (!api || !key) return invalid('El formulario no está disponible en este momento.', 503);
   try {
+    const forwardHeaders: Record<string, string> = {'Content-Type': 'application/json', 'x-api-key': key};
+    for (const h of ['user-agent', 'referer', 'origin', 'x-forwarded-for']) {
+      const v = request.headers.get(h);
+      if (v) forwardHeaders[h] = v;
+    }
     const response = await fetch(new URL('/api/v1/crm/web-inquiries', api), {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'x-api-key': key},
+      headers: forwardHeaders,
       body: JSON.stringify({
         requestId, kind, name, email, phone, message,
         ...(kind === 'visit' ? {propertyId} : {propertyType, address}),

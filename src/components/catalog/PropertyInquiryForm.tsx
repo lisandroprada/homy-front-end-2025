@@ -8,6 +8,7 @@ export default function PropertyInquiryForm({kind, propertyId}: {kind: InquiryKi
   const [feedback, setFeedback] = useState<{text: string; error: boolean}>();
   const [sending, setSending] = useState(false);
   const pending = useRef(false);
+  const startedAt = useRef<number>(Date.now());
   const lastAttempt = useRef<{body: string; id: string} | undefined>(undefined);
   const config = inquiryCopy[kind];
 
@@ -16,7 +17,7 @@ export default function PropertyInquiryForm({kind, propertyId}: {kind: InquiryKi
     if (pending.current) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const payload = {...Object.fromEntries(fields), kind, propertyId};
+    const payload = {...Object.fromEntries(fields), kind, propertyId, startedAt: startedAt.current};
     const body = JSON.stringify(payload);
     if (lastAttempt.current?.body !== body) lastAttempt.current = {body, id: crypto.randomUUID()};
     pending.current = true;
@@ -34,6 +35,7 @@ export default function PropertyInquiryForm({kind, propertyId}: {kind: InquiryKi
         return;
       }
       form.reset();
+      startedAt.current = Date.now();
       lastAttempt.current = undefined;
       setFeedback({error: false, text: result.preview ? 'Prueba validada. La solicitud no se registró.' : 'Recibimos tu solicitud. El equipo se pondrá en contacto.'});
     } catch {
